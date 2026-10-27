@@ -71,7 +71,7 @@ func parseSettings(data []byte) Settings {
 		s.ReceivedSound = defaultReceivedSound
 	}
 	if s.SentSound != "" && !soundExists(s.SentSound) {
-		s.SentSound = defaultSentSound
+		s.SentSound = defaultSentSound // none
 	}
 	s.Transparency = math.Min(math.Max(s.Transparency, 0), 100)
 	if math.IsNaN(s.Transparency) {

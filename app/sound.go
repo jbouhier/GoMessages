@@ -20,11 +20,11 @@ import (
 //go:embed assets/sounds/*.wav
 var soundFiles embed.FS
 
-// An Android notification for messages that arrive, a short two-note chime
-// for sent ones, like the phone.
+// An Android notification for messages that arrive, and none for sent ones:
+// on a computer you're looking at the message as it goes.
 const (
 	defaultReceivedSound = "tethys"
-	defaultSentSound     = "chime"
+	defaultSentSound     = ""
 	// systemSound is the system's own notification sound, which the banner
 	// plays: the system mutes it in Focus or Do Not Disturb. Messages that
 	// arrive only; no system has a "sent" sound.

@@ -11,7 +11,9 @@ test("every listed sound has its file, and every file is listed", () => {
     .map((f) => f.slice(0, -4))
     .sort();
   assert.deepEqual(SOUNDS.map((s) => s.id).sort(), files);
-  assert.ok(files.includes(DEFAULT_RECEIVED) && files.includes(DEFAULT_SENT));
+  assert.equal(DEFAULT_RECEIVED, "tethys");
+  assert.equal(DEFAULT_SENT, "", "no sent sound by default");
+  assert.ok(files.includes(DEFAULT_RECEIVED));
 });
 
 test("incoming offers the system's sound, sent offers none, never the other way", () => {

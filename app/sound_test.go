@@ -44,8 +44,11 @@ func TestSoundsEmbedded(t *testing.T) {
 			t.Errorf("%q: accepted", bad)
 		}
 	}
-	if !soundExists(defaultReceivedSound) || !soundExists(defaultSentSound) {
-		t.Error("a default sound is missing")
+	if !soundExists(defaultReceivedSound) {
+		t.Error("the default incoming sound is missing")
+	}
+	if defaultSentSound != "" && !soundExists(defaultSentSound) {
+		t.Error("the default sent sound is missing")
 	}
 }
 

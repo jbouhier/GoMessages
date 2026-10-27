@@ -27,4 +27,4 @@ export const RECEIVED_SOUNDS: Sound[] = [{ id: SYSTEM, label: "System default" }
 export const SENT_SOUNDS: Sound[] = [{ id: "", label: "None" }, ...SOUNDS];
 
 export const DEFAULT_RECEIVED = "tethys";
-export const DEFAULT_SENT = "chime";
+export const DEFAULT_SENT = ""; // none: on a computer you see it go
