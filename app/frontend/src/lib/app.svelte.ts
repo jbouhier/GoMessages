@@ -6,8 +6,8 @@ import { Go, copyText, on, overHTTP } from "./go";
 import { cardFileName } from "./vcard";
 import type { Settings as GoSettings } from "../../bindings/gomessages/models";
 import type { Contact, Conversation, LinkPreview, Media, Message, SimChoice } from "./types";
-import { isImage, isVisual } from "./types";
-import { findMessage, isPending, newTmpID, upsertMessage } from "./messages";
+import { isImage, isVisual, mediaLabel } from "./types";
+import { addedReactions, findMessage, isPending, newTmpID, othersReactions, upsertMessage } from "./messages";
 import { MAX_ATTACHMENTS, addAttachments, fileName } from "./attachments";
 import { score } from "./match";
 import { themeOf } from "./themes";
@@ -142,7 +142,12 @@ export class AppState {
   private mediaRequested = new Set<string>();
   private previewRequested = new Set<string>();
   private lastTypingSent = 0;
-  private notificationsAsked = false;
+  /** When a notification last made a sound: a burst of messages rings once. */
+  private lastSound = 0;
+  private notifyQueue: Promise<void> = Promise.resolve();
+  /** Other people's reactions on my messages, as last seen, for messages
+   *  whose thread isn't loaded: a new one notifies. */
+  private reactionsSeen = new Map<string, Record<string, number>>();
   private toastTimer: number | undefined;
   private settingsTimer: number | undefined;
 
@@ -365,12 +370,24 @@ export class AppState {
     // Deleted on the phone (or here): it leaves the thread.
     if (m.status === "deleted") return this.dropMessage(conv, m.id);
     const incoming = !m.from_me && !m.is_old && m.status === "received";
+    // Reading this chat right now: no banner, like the phone.
+    const viewing = this.selected === conv && document.hasFocus() && document.visibilityState === "visible";
     if (incoming) {
       delete this.typing[conv];
-      const viewing = this.selected === conv && document.hasFocus();
       if (!viewing) void this.notify(m);
     }
     const thread = this.threads[conv];
+    // Someone reacted to one of my messages: the phone sends the message
+    // again with its reactions. Compared with the copy already here; a
+    // message never seen before only counts when it's live (an old one is
+    // the history loading, not a new reaction).
+    if (m.from_me) {
+      const known = thread?.msgs[findMessage(thread.msgs, m)];
+      const before = known ? othersReactions(known.reactions) : this.reactionsSeen.get(m.id);
+      const added = before || !m.is_old ? addedReactions(before ?? {}, m.reactions) : [];
+      this.reactionsSeen.set(m.id, othersReactions(m.reactions));
+      if (added.length && !viewing) void this.notifyReaction(m, added[added.length - 1]);
+    }
     if (thread) {
       const atEnd = !thread.msgs.length || m.timestamp >= thread.msgs[thread.msgs.length - 1].timestamp;
       const isNew = findMessage(thread.msgs, m) < 0;
@@ -391,16 +408,34 @@ export class AppState {
   }
 
   private async notify(m: Message) {
-    const s = this.settings;
-    if (!s.notifications || this.isMuted(m.conversation_id)) return;
-    if (!this.notificationsAsked) {
-      this.notificationsAsked = true;
-      await Go.RequestNotifications();
-    }
     const c = this.convs.find((x) => x.id === m.conversation_id);
     const title = c ? (c.is_group && m.sender ? `${m.sender} · ${c.name}` : c.name) : m.sender || "New message";
-    const body = !s.notification_preview ? "New message" : m.text || "📎 Attachment";
-    void Go.Notify(title, body, s.notification_sound);
+    const s = this.settings;
+    await this.showNotification(m.conversation_id, title, !s.notification_preview ? "New message" : m.text || mediaLabel(m.media));
+  }
+
+  /** "Reacted 😂 to “See you at 7”", from the conversation (the phone
+   *  doesn't say who reacted, and in a one-to-one chat there's one person). */
+  private async notifyReaction(m: Message, emoji: string) {
+    const c = this.convs.find((x) => x.id === m.conversation_id);
+    const s = this.settings;
+    const what = m.text ? `“${m.text.length > 60 ? m.text.slice(0, 59).trimEnd() + "…" : m.text}”` : mediaLabel(m.media).replace(/^\S+ /, "your ").toLowerCase();
+    const body = !s.notification_preview ? "New reaction" : `Reacted ${emoji} to ${what}`;
+    await this.showNotification(m.conversation_id, c?.name || "New reaction", body);
+  }
+
+  private showNotification(conv: string, title: string, body: string): Promise<void> {
+    const s = this.settings;
+    if (!s.notifications || this.isMuted(conv)) return this.notifyQueue;
+    // One sound for a burst (a backlog after waking, a few quick texts),
+    // decided as messages arrive.
+    const now = Date.now();
+    const sound = s.notification_sound && now - this.lastSound > 2000;
+    if (sound) this.lastSound = now;
+    // In arrival order. Nothing waits on the permission prompt: Go asks at
+    // launch, and on macOS the answer can take minutes.
+    this.notifyQueue = this.notifyQueue.then(() => Go.Notify(title, body, sound)).catch(() => {});
+    return this.notifyQueue;
   }
 
   // ---- conversations and threads ----

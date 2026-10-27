@@ -115,6 +115,13 @@ func (m *Messages) ServiceStartup(ctx context.Context, opts application.ServiceO
 		log.Printf("notifications off: %v", err)
 	} else {
 		m.notifyOK = true
+		// Asked at launch, not at the first message: on macOS the answer can
+		// take minutes (the prompt waits for a click), and no notification or
+		// sound may wait on it.
+		go func() {
+			ok, err := m.notifier.RequestNotificationAuthorization()
+			log.Printf("notifications allowed: %v (%v)", ok, err)
+		}()
 	}
 	go m.backend.start(context.Background())
 	return nil
@@ -356,19 +363,39 @@ func (m *Messages) mediaFile(path string) string {
 	return filepath.Join(m.dir, "media", filepath.Base(path))
 }
 
-// Notify shows a desktop notification for a new message.
+// Notify shows a desktop notification for a new message or reaction.
 func (m *Messages) Notify(title, body string, sound bool) error {
+	// The sound plays even when notifications can't show (outside the .app
+	// bundle), and then the notification doesn't play it a second time.
+	played := sound && playSound()
 	if !m.notifyOK {
+		log.Printf("notification not shown: notifications unavailable (sound played: %v)", played)
 		return nil
 	}
-	opts := notifications.NotificationOptions{ID: fmt.Sprint(time.Now().UnixNano()), Title: title, Body: body}
-	if !sound {
-		opts.Sound = &notifications.NotificationSound{Silent: true}
+	err := m.notifier.SendNotification(notifications.NotificationOptions{
+		ID: fmt.Sprint(time.Now().UnixNano()), Title: title, Body: body,
+		Sound: notificationSound(sound && !played),
+	})
+	if err != nil {
+		log.Printf("notification failed: %v", err)
 	}
-	return m.notifier.SendNotification(opts)
+	return err
 }
 
-// RequestNotifications asks for permission once, at first use.
+// NotificationStatus says whether banners can show: "allowed", "denied"
+// (turned off for the app in the system's settings) or "unavailable"
+// (outside the .app bundle on macOS, or no notification service).
+func (m *Messages) NotificationStatus() string {
+	if !m.notifyOK {
+		return "unavailable"
+	}
+	if ok, err := m.notifier.CheckNotificationAuthorization(); err != nil || !ok {
+		return "denied"
+	}
+	return "allowed"
+}
+
+// RequestNotifications asks for permission (the app also asks at launch).
 func (m *Messages) RequestNotifications() bool {
 	if !m.notifyOK {
 		return false

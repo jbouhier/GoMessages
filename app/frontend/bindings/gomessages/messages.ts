@@ -46,7 +46,16 @@ export function IsDemo(): $CancellablePromise<boolean> {
 }
 
 /**
- * Notify shows a desktop notification for a new message.
+ * NotificationStatus says whether banners can show: "allowed", "denied"
+ * (turned off for the app in the system's settings) or "unavailable"
+ * (outside the .app bundle on macOS, or no notification service).
+ */
+export function NotificationStatus(): $CancellablePromise<string> {
+    return $Call.ByID(3781601337);
+}
+
+/**
+ * Notify shows a desktop notification for a new message or reaction.
  */
 export function Notify(title: string, body: string, sound: boolean): $CancellablePromise<void> {
     return $Call.ByID(1776519929, title, body, sound);
@@ -74,7 +83,7 @@ export function PickFile(): $CancellablePromise<string> {
 }
 
 /**
- * RequestNotifications asks for permission once, at first use.
+ * RequestNotifications asks for permission (the app also asks at launch).
  */
 export function RequestNotifications(): $CancellablePromise<boolean> {
     return $Call.ByID(3213170795);

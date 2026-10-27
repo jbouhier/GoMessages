@@ -1,6 +1,6 @@
 // Message list bookkeeping: matching the phone's echo of a send to the
 // optimistic bubble shown at once. Pure, so it runs under `node --test`.
-import type { Message } from "./types";
+import type { Message, Reaction } from "./types";
 
 /** Local placeholder for a send the phone hasn't echoed yet. */
 export const isPending = (x: Message) => x.id.startsWith("tmp_");
@@ -37,4 +37,20 @@ export function upsertMessage(msgs: Message[], m: Message): void {
   let at = msgs.length;
   while (at > 0 && msgs[at - 1].timestamp > m.timestamp) at--;
   msgs.splice(at, 0, m);
+}
+
+/** Reactions by other people, as a count per emoji (mine taken out). */
+export function othersReactions(reactions: Reaction[] | null | undefined): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const r of reactions ?? []) {
+    const n = r.count - (r.mine ? 1 : 0);
+    if (n > 0) out[r.emoji] = n;
+  }
+  return out;
+}
+
+/** The emojis someone else added between two versions of a message. */
+export function addedReactions(before: Record<string, number>, after: Reaction[] | null | undefined): string[] {
+  const now = othersReactions(after);
+  return Object.keys(now).filter((e) => now[e] > (before[e] ?? 0));
 }

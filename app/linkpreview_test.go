@@ -76,6 +76,43 @@ func TestPreviewRefusesLocalNetwork(t *testing.T) {
 	}
 }
 
+// Regression: sites that hide their Open Graph tags from unknown bots (X,
+// Instagram, Reddit) showed no preview at all.
+func TestPreviewAsksAsALinkPreviewCrawler(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		if !strings.Contains(r.UserAgent(), "facebookexternalhit") {
+			_, _ = w.Write([]byte(`<head><title>Just a moment...</title></head>`))
+			return
+		}
+		_, _ = w.Write([]byte(`<head><meta property="og:title" content="The real post"></head>`))
+	}))
+	defer srv.Close()
+	l := newLinks(t.TempDir())
+	l.client.Transport = http.DefaultTransport
+	p, err := l.preview(context.Background(), srv.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.Title != "The real post" {
+		t.Errorf("title = %q", p.Title)
+	}
+}
+
+// Some pages put a megabyte of inline script before their meta tags.
+func TestPreviewReadsPastBigScripts(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		_, _ = w.Write([]byte("<head><script>" + strings.Repeat("x", 700<<10) + `</script><meta property="og:title" content="Late"></head>`))
+	}))
+	defer srv.Close()
+	l := newLinks(t.TempDir())
+	l.client.Transport = http.DefaultTransport
+	if p, err := l.preview(context.Background(), srv.URL); err != nil || p.Title != "Late" {
+		t.Fatalf("preview = %+v, %v", p, err)
+	}
+}
+
 func TestPreviewFetchesAndCaches(t *testing.T) {
 	hits := 0
 	png := []byte("\x89PNG\r\n\x1a\nfake")

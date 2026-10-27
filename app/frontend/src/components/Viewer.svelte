@@ -295,7 +295,7 @@
           style:width={videoBox ? `${videoBox.w}px` : null}
           style:height={videoBox ? `${videoBox.h}px` : null} />
       {/if}
-      <div class="spinner over"></div>
+      {#if full?.state !== "failed"}<div class="spinner over"></div>{/if}
     {:else if shown}
       <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
       <img
@@ -314,7 +314,9 @@
           e.preventDefault();
           if (path) menu = { x: e.clientX, y: e.clientY };
         }} />
-      {#if !path}<div class="spinner over"></div>{/if}
+      <!-- Only while the full photo is on its way: a failed one leaves the
+           thumbnail, not a spinner that never stops. -->
+      {#if full?.state === "loading"}<div class="spinner over"></div>{/if}
     {:else if full?.state === "failed"}
       <p class="missing">This photo isn't available.</p>
     {:else}
@@ -419,8 +421,15 @@
     visibility: hidden;
     position: absolute;
   }
+  /* Centered by its insets: WebKit puts an absolute grid child with none at
+     the left edge (Chrome centers it, so the tests didn't see it). */
+  .stage {
+    position: relative;
+  }
   .over {
     position: absolute;
+    inset: 0;
+    margin: auto;
   }
   .missing {
     color: #9aa0a6;
@@ -439,6 +448,8 @@
   }
   .over-note {
     position: absolute;
+    left: 0;
+    right: 0;
     bottom: 32px;
     text-align: center;
   }

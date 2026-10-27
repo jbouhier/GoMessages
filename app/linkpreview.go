@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"html"
 	"io"
+	"log"
 	"mime"
 	"net"
 	"net/http"
@@ -37,12 +38,16 @@ type LinkPreview struct {
 
 const (
 	linkTimeout   = 6 * time.Second
-	linkHTMLLimit = 512 << 10 // the <head> is near the top; no need for the whole page
+	linkHTMLLimit = 1 << 20 // the <head> is near the top, after a lot of inline script on some sites
 	linkImageMax  = 3 << 20
 	linkIconMax   = 200 << 10
 	linkKeep      = 7 * 24 * time.Hour // a page's title rarely changes in a week
 	linkRetry     = 10 * time.Minute   // a failed page isn't asked again before this
-	linkUserAgent = "Mozilla/5.0 (compatible; GoMessages link preview)"
+	// Many sites (X, Instagram, Reddit, Amazon…) only give their Open Graph
+	// tags to the crawlers they know, and a challenge page to anything else.
+	// Naming the usual link-preview crawlers, like iMessage does, gets the
+	// card they made for previews.
+	linkUserAgent = "Mozilla/5.0 (compatible; GoMessages link preview) facebookexternalhit/1.1 Facebot Twitterbot/1.0"
 )
 
 // links fetches and caches previews. Pages are fetched by Go, never the web
@@ -153,6 +158,10 @@ func (l *links) preview(ctx context.Context, raw string) (*LinkPreview, error) {
 				l.failed[raw] = time.Now()
 			}
 			l.mu.Unlock()
+			if err != nil {
+				// The site only: the address can be private.
+				log.Printf("link preview: %s: %v", u.Hostname(), err)
+			}
 			close(done)
 			if err == nil {
 				l.store(raw, p)

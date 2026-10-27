@@ -1,6 +1,6 @@
 <script lang="ts">
   import { app, zoomStep } from "../lib/app.svelte";
-  import { keys } from "../lib/platform";
+  import { isMac, keys } from "../lib/platform";
   import { Go } from "../lib/go";
   import { THEMES } from "../lib/themes";
   import Icon from "./Icon.svelte";
@@ -23,6 +23,13 @@
     app.settingsOpen = false;
     app.confirmUnpair = false;
   }
+
+  /** Whether banners can show; off in System Settings is the usual reason
+   *  none appear. */
+  let notifyStatus = $state("allowed");
+  $effect(() => {
+    void Go.NotificationStatus().then((v) => (notifyStatus = v), () => {});
+  });
 
   function testSound() {
     void Go.Notify("GoMessages", "This is how new messages sound.", true);
@@ -112,6 +119,18 @@
           <div><div>Desktop notifications</div><div class="hint">Show a banner when a message arrives.</div></div>
           <button class="switch" class:on={s.notifications} aria-label="Desktop notifications" onclick={() => set("notifications", !s.notifications)}></button>
         </div>
+        {#if s.notifications && notifyStatus !== "allowed"}
+          <div class="row notice" role="note">
+            <div class="hint">
+              {#if notifyStatus === "denied"}
+                Banners are turned off for GoMessages{isMac ? " in System Settings › Notifications › GoMessages" : " in your system's settings"}. Turn on
+                Allow notifications{isMac ? " and Play sound for notifications" : ""} there.
+              {:else}
+                Banners can't show from this build: run the installed app. The sound still plays.
+              {/if}
+            </div>
+          </div>
+        {/if}
         <div class="row" class:disabled={!s.notifications}>
           <div><div>Show message preview</div><div class="hint">Include the sender's text in the banner.</div></div>
           <button class="switch" class:on={s.notification_preview} aria-label="Show message preview" onclick={() => set("notification_preview", !s.notification_preview)}></button>
@@ -223,6 +242,10 @@
   }
   .row.disabled {
     opacity: 0.5;
+  }
+  .row.notice .hint {
+    color: var(--danger);
+    margin-top: 0;
   }
   .hint {
     font-size: 12px;

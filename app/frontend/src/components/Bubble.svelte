@@ -17,6 +17,7 @@
   import { Go, openURL } from "../lib/go";
   import { isWebLink, linkify, mayPreview } from "../lib/links";
   import LinkChip from "./LinkChip.svelte";
+  import LinkPreview from "./LinkPreview.svelte";
   import Avatar from "./Avatar.svelte";
   import Icon from "./Icon.svelte";
   import VoiceNote from "./VoiceNote.svelte";
@@ -70,6 +71,16 @@
   // A one-to-one chat is named after the other person; in a group, each
   // message has its sender.
   const previews = $derived(mayPreview(app.settings.link_previews, m.from_me, conv.is_group ? m.sender : conv.name));
+  // The first web link gets a card in the bubble once its preview is in,
+  // like on the phone; the link itself then shows as plain text.
+  const cardHref = $derived(previews ? segments.find((s) => s.href && isWebLink(s.href))?.href : undefined);
+  const card = $derived.by(() => {
+    if (!cardHref) return null;
+    const s = app.previewState(cardHref);
+    return s.state === "ready" ? s.preview : null;
+  });
+  // A message that is only the link shows just the card.
+  const onlyLink = $derived(!!card && segments.filter((s) => s.href || s.text.trim()).length === 1);
 
   function openLink(e: MouseEvent, href: string) {
     // The webview must never navigate away from the app.
@@ -147,8 +158,11 @@
             <div class="what">{quoted.text || mediaLabel(quoted.media)}</div>
           </div>
         {/if}
-        {#if m.text}
-          <div class="text">{#each segments as seg, i (i)}{#if seg.href && previews && isWebLink(seg.href)}<LinkChip
+        {#if card && cardHref}
+          <LinkPreview href={cardHref} preview={card} alone={onlyLink} />
+        {/if}
+        {#if m.text && !onlyLink}
+          <div class="text">{#each segments as seg, i (i)}{#if seg.href && previews && isWebLink(seg.href) && !(card && seg.href === cardHref)}<LinkChip
                   href={seg.href} />{:else if seg.href}<a
                   href={seg.href}
                   title={seg.href}

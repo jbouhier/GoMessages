@@ -33,7 +33,8 @@ function seed() {
     2: [[0, 50 * MIN, "Are you free tonight?"], [0, 40 * MIN, "Found a new ramen place 🍜"]],
     3: [[0, 50 * H, "Kannst du mir das Dokument schicken?"], [1, 49 * H, "Sending it tonight"]],
     4: [[1, 6 * D, "Thanks for the book tip"], [0, 6 * D, "Anytime! Tell me what you think"]],
-    5: [[0, 8 * D, "Sent you the photos from Kyoto 📸"]],
+    5: [[0, 8 * D, "Sent you the photos from Kyoto 📸"],
+        [1, 8 * D - 20 * MIN, "So jealous. Next spring we go for these: https://en.wikipedia.org/wiki/Cherry_blossom"]],
     6: [[0, 12 * D, "¿Nos vemos en Madrid el mes que viene?"], [1, 12 * D, "¡Claro que sí!"]],
   };
   for (const [id, name, color] of S) {
@@ -112,6 +113,10 @@ function handle(cmd, a = {}) {
       const ext = { "video/mp4": ".mp4", "audio/mp4": ".m4a" }[a.mime] ?? ".jpg";
       return { path: `/x/${a.media_id.replace(/^demo-/, "")}${ext}` };
     }
+    case "link_preview": return a.url === "https://en.wikipedia.org/wiki/Cherry_blossom"
+      ? { url: a.url, title: "Cherry blossom", site: "Wikipedia", image: "/x/photo-3.jpg", fetched_at: 0,
+          description: "A cherry blossom, or sakura, is the flower of trees in Prunus subgenus Cerasus. Viewing them in spring is the custom of hanami." }
+      : null;
     case "conversations": return Object.values(convs).sort((x, y) => y.timestamp - x.timestamp);
     case "messages": {
       let l = msgs[a.conversation_id] ?? [];

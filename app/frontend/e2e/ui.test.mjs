@@ -217,6 +217,74 @@ test("a reply to a voice message names it", async () => {
   await page.getByRole("button", { name: "Cancel reply" }).click();
 });
 
+// Regression: a link showed no card, just the address.
+test("a link with a preview shows its card in the bubble", async () => {
+  await open("Mei Tanaka", "5");
+  const card = page.locator(".lp");
+  await card.waitFor();
+  assert.equal(await card.locator(".title").textContent(), "Cherry blossom");
+  assert.ok(await card.locator("img.hero").isVisible(), "the page's picture");
+  // The link itself stays in the text, plain.
+  assert.equal(await page.locator(".row:has(.lp) .text a").textContent(), "https://en.wikipedia.org/wiki/Cherry_blossom");
+});
+
+// Regression: messages came in without a sound.
+test("a new message shows a banner with sound, once per burst, as the settings say", async () => {
+  const calls = [];
+  await page.route("**/rpc/Notify", async (r) => {
+    calls.push(r.request().postDataJSON());
+    await r.fulfill({ json: { result: null } });
+  });
+  const set = (s) => state((s) => Object.assign(window.gm.settings, s), s);
+  const recv = (id, text) =>
+    state((m) => window.gm.onMessage(m), {
+      id, conversation_id: "3", timestamp: Date.now(), from_me: false, sender: "Lukas Weber", text, status: "received",
+    });
+  await set({ notifications: true, notification_sound: true, notification_preview: true, muted: [] });
+  await recv("n1", "Bist du da?");
+  await recv("n2", "Hallo?"); // right after: a banner, no second sound
+  await page.waitForTimeout(2100);
+  await recv("n3", "Ok, später");
+  await set({ notification_preview: false });
+  await page.waitForTimeout(2100);
+  await recv("n4", "Geheim");
+  await set({ notification_sound: false });
+  await recv("n5", "Leise"); // preview still off
+  await set({ muted: ["3"] });
+  await recv("n6", "Stumm");
+  await set({ muted: [], notifications: false });
+  await recv("n7", "Aus");
+  await page.waitForTimeout(300);
+  assert.deepEqual(calls, [
+    ["Lukas Weber", "Bist du da?", true],
+    ["Lukas Weber", "Hallo?", false],
+    ["Lukas Weber", "Ok, später", true],
+    ["Lukas Weber", "New message", true],
+    ["Lukas Weber", "New message", false],
+  ]);
+});
+
+// Regression: a reaction to my message never notified.
+test("a reaction to my message notifies, once", async () => {
+  const calls = [];
+  await page.route("**/rpc/Notify", async (r) => {
+    calls.push(r.request().postDataJSON());
+    await r.fulfill({ json: { result: null } });
+  });
+  await state(() => {
+    window.gm.settings.notifications = true;
+    window.gm.settings.notification_sound = true;
+  });
+  const mine = { id: "r1", conversation_id: "3", timestamp: Date.now() - 1e5, from_me: true, sender: "", text: "Sending it tonight", status: "read" };
+  const send = (m) => state((m) => window.gm.onMessage(m), m);
+  await send(mine);
+  await send({ ...mine, reactions: [{ emoji: "👍", count: 1, mine: false }] });
+  await send({ ...mine, reactions: [{ emoji: "👍", count: 1, mine: false }] });
+  await send({ ...mine, id: "r2", is_old: true, reactions: [{ emoji: "❤️", count: 1, mine: false }] });
+  await page.waitForTimeout(300);
+  assert.deepEqual(calls, [["Lukas Weber", "Reacted 👍 to “Sending it tonight”", true]]);
+});
+
 test("a sent message goes from sending to read", async () => {
   await open("JB Bouhier", "1");
   const box = page.getByPlaceholder("RCS message");

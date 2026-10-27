@@ -2,7 +2,7 @@
 // `just unit`, or `bun test ./test` from frontend/.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { findMessage, isPending, newTmpID, upsertMessage } from "../src/lib/messages.ts";
+import { addedReactions, findMessage, isPending, newTmpID, othersReactions, upsertMessage } from "../src/lib/messages.ts";
 import type { Message } from "../src/lib/types.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -142,4 +142,16 @@ test("new messages insert in timestamp order", () => {
 
 test("findMessage reports -1 for a new message", () => {
   assert.equal(findMessage([pending("u1", "hi")], msg({ id: "9", text: "new" })), -1);
+});
+
+// Regression: a reaction to my message never notified.
+test("a reaction someone else adds is new; mine and removals aren't", () => {
+  const before = othersReactions([{ emoji: "😂", count: 2, mine: true }]);
+  assert.deepEqual(before, { "😂": 1 });
+  assert.deepEqual(addedReactions(before, [{ emoji: "😂", count: 2, mine: true }]), []);
+  assert.deepEqual(addedReactions(before, [{ emoji: "😂", count: 3, mine: true }]), ["😂"]);
+  assert.deepEqual(addedReactions(before, [{ emoji: "😂", count: 2, mine: true }, { emoji: "❤️", count: 1, mine: false }]), ["❤️"]);
+  assert.deepEqual(addedReactions(before, [{ emoji: "😂", count: 1, mine: true }]), [], "a removal");
+  assert.deepEqual(addedReactions({}, [{ emoji: "👍", count: 1, mine: true }]), [], "my own reaction");
+  assert.deepEqual(addedReactions({}, null), []);
 });

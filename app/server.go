@@ -73,6 +73,8 @@ func (m *Messages) rpc(w http.ResponseWriter, r *http.Request) {
 		err = m.SignIn()
 	case "RequestNotifications", "BlurSupported", "ShareSupported":
 		result = false
+	case "NotificationStatus":
+		result = "allowed"
 	case "SetAppearance", "SetBlur":
 		// The browser follows its own color scheme.
 	case "DropFiles":
