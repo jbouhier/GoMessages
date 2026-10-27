@@ -39,15 +39,26 @@ where Mac uses `Cmd`, and `Alt` for `Option`.
 | Oldest loaded / newest message | `Home` / `End` |
 | Drop a reply, close conversation info, or back to the message box | `Esc` |
 
-## Photo viewer
+## Photos and videos
 
 | Action | Shortcut |
 | --- | --- |
-| Previous / next photo | `←` / `→` |
-| Zoom in / out | `+` / `-` |
-| Fit / actual size | `0` / `1` |
-| Copy the image | `Cmd+C` |
+| Previous / next | `←` / `→` |
+| Play / pause a video | `Space` or `K` |
+| Zoom in / out (photo) | `+` / `-` |
+| Fit / actual size (photo) | `0` / `1` |
+| Copy the photo | `Cmd+C` |
 | Close | `Esc` |
+
+## Voice messages
+
+Select the waveform first (`Tab` or a click).
+
+| Action | Shortcut |
+| --- | --- |
+| Play / pause | `Space` or `Enter` |
+| Back / forward 5 seconds | `←` / `→` (`Shift` for 15) |
+| Start / end | `Home` / `End` |
 
 ## App
 
@@ -61,4 +72,4 @@ where Mac uses `Cmd`, and `Alt` for `Option`.
 
 Menus, pickers, and confirmations work from the keyboard: arrows or `Tab`
 to move, `Enter` or `Space` to choose, `Esc` to close. A confirmation for
-something that can't be undone starts on **Cancel**.
+something permanent starts on **Cancel**.

@@ -1,25 +1,26 @@
 # Releasing
 
-The version lives in `app/build/config.yml` and the platform files generated
-from it. The release notes live in `CHANGELOG.md`.
+The version lives in `app/build/config.yml` and the platform files made from
+it. The release notes are the version's section in `CHANGELOG.md`.
 
-1. In `CHANGELOG.md`, rename `Unreleased` to the new version and date:
-   `## [0.5.0] - 2026-11-02`. Write for people using the app, not for
-   developers: what's new, what changed, what was removed.
-2. Run:
-
-   ```sh
-   just release 0.5.0
-   ```
-
-   This checks that the changelog has a `0.5.0` section, runs `just bump
-   0.5.0`, commits `release: v0.5.0`, tags `v0.5.0`, and pushes both.
-3. The tag starts `.github/workflows/release.yml`:
-   - The gate runs `just lint` and `just test` on macOS.
-   - Each platform builds and uploads its file to the GitHub release.
-   - The release notes are that version's `CHANGELOG.md` section
-     (`app/scripts/release-notes.sh`).
-4. Follow it with `just release-status`.
+1. Start the section: `just changelog minor` (or `patch`, `major`,
+   `X.Y.Z`). It lists the commits since the last release. Rewrite them for
+   people using the app, under Added, Changed and Fixed, then commit.
+2. Sign-in needs a real phone: pair one with a build from `main` on macOS,
+   Windows, and Linux.
+3. Release: `just release minor`. It:
+   - checks you're on `main`, everything is committed, and you have
+     `origin/main`;
+   - picks the version after the newest tag on GitHub, and checks the
+     changelog has its section;
+   - runs `just test` (`SKIP_TESTS=1` skips it);
+   - bumps the version, commits `release: vX.Y.Z`, and tags it (an earlier
+     local tag of that version moves here);
+   - shows the summary and asks, then pushes `main` and the tag together
+     (`YES=1` answers for you).
+4. The tag starts `.github/workflows/release.yml`: `just lint` and
+   `just test` on macOS, then each platform builds and uploads its file to
+   the GitHub release. Follow it with `just release-status`.
 
 | Platform | File |
 |---|---|
@@ -29,13 +30,8 @@ from it. The release notes live in `CHANGELOG.md`.
 
 ## macOS signing
 
-Without secrets, the app is ad-hoc signed: on first launch people
-right-click it, choose Open, then Open. To sign with a Developer ID and
-notarize, set these repository secrets: `APPLE_CERTIFICATE` (base64 .p12),
-`APPLE_CERTIFICATE_PASSWORD`, `APPLE_API_KEY` (base64 .p8),
-`APPLE_API_KEY_ID`, and `APPLE_API_ISSUER`.
-
-## Before tagging
-
-Sign-in isn't covered by CI. Pair a real phone with a build from `main` on
-macOS, Windows, and Linux.
+To sign with a Developer ID and notarize, set these repository secrets:
+`APPLE_CERTIFICATE` (base64 .p12), `APPLE_CERTIFICATE_PASSWORD`,
+`APPLE_API_KEY` (base64 .p8), `APPLE_API_KEY_ID`, and `APPLE_API_ISSUER`.
+Without them the app is ad-hoc signed, and people open it the first time
+with right-click, Open, Open.

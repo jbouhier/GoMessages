@@ -12,5 +12,5 @@ player takes it (afplay, PlaySound, paplay/pw-play/canberra).
   bubble): made for GoMessages by `scripts/make-sounds.py`. Same license as
   the app.
 
-Google's own Pixel and Google Messages sounds aren't open source, so they
-aren't here.
+Google's Pixel and Google Messages sounds are proprietary; these are the
+open alternatives.

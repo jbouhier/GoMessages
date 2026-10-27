@@ -17,12 +17,10 @@ notifications, and dialogs.
        Google Messages relay ⇄ your phone
 ```
 
-## Why a client, not a web wrapper
+## Why its own client
 
-Up to 0.3.0, GoMessages showed Google's web page in a native window. The
-page decided what was possible: no real shortcuts, unread state scraped
-from the page, and pairing that depended on the web engine supporting
-Bluetooth. From 0.4.0, the app uses
+Up to 0.3.0, GoMessages wrapped Google's web page, which limited shortcuts,
+unread state and pairing. Since 0.4.0 it uses
 [libgm](https://github.com/mautrix/gmessages), the protocol library behind
 mautrix-gmessages, and draws its own UI. libgm is AGPL-3.0, so GoMessages
 is too.
@@ -32,15 +30,19 @@ is too.
 - `service.go`: `Messages`, the Wails service the UI calls. `Call(cmd, args)`
   runs one protocol command (`conversations`, `messages`, `send`, `react`,
   `download`, …). The other methods are desktop work: sign-in, file
-  dialogs, notifications, appearance, zoom.
+  dialogs, notifications, sounds, appearance, zoom.
 - `daemon.go`: the libgm client. It loads `session.json`, connects, keeps a
   conversation cache, and turns libgm events into UI events (`state`,
   `conversation`, `message`, `typing`, `pair_emoji`, …).
 - `demo.go`: the same `backend` interface with sample conversations, for
   `--demo`, the UI tests, and screenshots.
-- `linkpreview.go`: link previews. Go fetches the page itself (no cookies,
-  no scripts), refuses any address on this computer or its network, and
-  keeps the result for a week. The UI asks through `Call("link_preview")`.
+- `linkpreview.go`: link previews. Go fetches the page itself, as a plain
+  link-preview crawler, from public addresses only, and keeps the result
+  for a week. The UI asks through `Call("link_preview")`.
+- `sound.go`, `sound_*.go`: notification sounds. The WAV files in
+  `assets/sounds/` are embedded; `PlaySound` plays one with the platform's
+  own player (`afplay`, `PlaySound`, `canberra-gtk-play`/`pw-play`/`paplay`),
+  one at a time. "System default" leaves the sound to the banner.
 - `model.go`: the JSON shapes the UI receives, converted from libgm's protobufs.
 - `settings.go`, `settings_migrate.go`: `settings.json`, with the window's
   place tracked by Go and older settings converted on load.
@@ -49,7 +51,7 @@ is too.
 
 ## Sign-in
 
-Pairing uses a Google account and an emoji, not a QR code:
+Pairing uses a Google account and an emoji:
 
 1. `SignIn()` opens Google's sign-in page in a second web view window.
 2. When that window reaches `https://messages.google.com/web/config`, the
@@ -58,8 +60,7 @@ Pairing uses a Google account and an emoji, not a QR code:
 3. `pair_google` hands the cookies to libgm. The phone shows a prompt, the
    app shows the emoji to tap, and libgm saves the result to `session.json`.
 
-Each platform reads the URL and cookies from its own web engine, since
-Wails has no cookie API:
+Each platform reads the URL and cookies from its own web engine:
 
 | Platform | File | Page-load event | Cookie store |
 |---|---|---|---|
@@ -69,8 +70,8 @@ Wails has no cookie API:
 
 On Windows and Linux, the web view handle is a private field of Wails'
 window. `webviewauth_native.go` reads it by name with `reflect`, so a Wails
-upgrade that renames it makes sign-in fail with a message, not crash.
-Check sign-in on both platforms after bumping Wails in `app/go.mod`.
+upgrade that renames it makes sign-in fail with a clear message. Check
+sign-in on both platforms after bumping Wails in `app/go.mod`.
 
 ## UI
 
@@ -90,6 +91,11 @@ window key bindings instead, and the UI draws the title bar: a strip of
 `--top-inset` at the top of each pane, draggable like the macOS one, with
 `WindowControls` at the right.
 
+Notifications: Go asks for permission at launch. For each message the UI
+plays the chosen sound (`PlaySound`), then shows the banner (`Notify`),
+silent unless the sound is "System default". Settings shows
+`NotificationStatus` when banners are off in the system.
+
 Files dropped on the conversation pane (`data-file-drop-target`) reach Go
 as `WindowFilesDropped`. Go keeps the regular files and sends them to the
 UI as a `files_dropped` event; they join the message box like `Cmd+O`.
@@ -103,15 +109,19 @@ All under the OS config folder, in `GoMessages/` (for example
 The folder and files are readable by the owner only.
 
 - `session.json`: the libgm pairing. Treat it like account credentials.
-- `settings.json`: appearance, notifications, chats, zoom, window place.
+- `settings.json`: appearance, notifications and sounds, chats, zoom,
+  window place.
 - `links/`: cached link previews, one small JSON file per link. Their
   pictures and icons go in `media/` as `lp-*` files.
-- `media/`: downloaded photos, files, and contact photos. The UI loads them
-  through `/media/<file>`, which serves nothing outside this folder.
-  Files picked or dropped to send preview through `/attachment?path=`,
-  which serves only those.
+- `media/`: downloaded photos, videos, voice messages, files, and contact
+  photos. The UI loads them through `/media/<file>`, which serves this
+  folder only. Files picked or dropped to send preview through
+  `/attachment?path=`, which serves those only.
+- `sounds/`: the notification sounds, written from the binary for the
+  player.
+- `logs/`: `gomessages.log` and the one before it.
 - `demo/`: the same layout for `--demo`.
 
-Builds named "GoMessages Next" used `GoMessagesNext/`. It's moved to
-`GoMessages/` on first launch. The 0.3.0 web wrapper's profile isn't
-read, so updating from it means pairing again.
+Builds named "GoMessages Next" used `GoMessagesNext/`, moved to
+`GoMessages/` on first launch. Updating from the 0.3.0 web wrapper means
+pairing again.

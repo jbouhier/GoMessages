@@ -1,6 +1,6 @@
 # Theming
 
-GoMessages has four appearance settings, and a theme is a small JSON file.
+GoMessages has five appearance settings, and a theme is a small JSON file.
 This page covers both: how the settings work, and how to make a theme.
 
 ## Appearance settings
@@ -13,12 +13,13 @@ Open **Settings → Appearance**.
 | **Theme** | The colors. Every theme has a light side and a dark side, and Mode picks which one you see. Each swatch shows the theme's accent on both sides. |
 | **Background** | **Gradient** shows the theme's art behind slightly see-through panels; themes without art get a soft gradient made from their own colors. **Solid** is plain color and opaque panels, for every theme. |
 | **Transparency** | 0–100%. Fades the app's panels, and the theme's background art if it has some, so you see what's behind the window. |
+| **Text size** | 67–250%, also `Cmd+=`, `Cmd+-` and `Cmd+0` (`Ctrl` on Windows and Linux). |
 
 Transparency depends on the platform:
 
 - **macOS:** what's behind the window is shown blurred, with the system's own behind-window blur. The window keeps its rounded corners.
 - **Windows 11:** the same, using Acrylic.
-- **Linux:** the window can't show the desktop, so transparency fades the theme's art into its plain background color.
+- **Linux:** transparency fades the theme's art into its plain background color.
 
 Message bubbles always stay solid so messages stay readable. At high
 transparency, readability depends on what's behind the window: a busy,
@@ -51,13 +52,11 @@ stands in.
 
 ## Making a theme
 
-A theme is one JSON file with colors only. There is no CSS: a theme can't
-change the layout, load anything from the internet, or restyle parts of the
-app. That keeps every theme safe to use and the app consistent.
+A theme is one JSON file of colors. Colors only keeps every theme safe to
+use and the app consistent.
 
-Today, themes ship with the app: add a file to `app/frontend/src/themes/` and
-open a pull request. Loading your own theme files from a folder, without
-building the app, is planned.
+Themes ship with the app: add a file to `app/frontend/src/themes/` and open
+a pull request. Loading theme files from a folder is planned.
 
 ### A minimal theme
 
@@ -91,7 +90,7 @@ when you can.
 | Field | Required | Description |
 |---|---|---|
 | `format` | yes | Always `1`. |
-| `id` | yes | Lowercase letters, digits, and dashes. Saved in settings, so don't change it after release. |
+| `id` | yes | Lowercase letters, digits, and dashes. Saved in settings, so keep it once released. |
 | `name` | yes | Shown under the swatch. |
 | `light`, `dark` | at least one | A palette (below). |
 | `order` | no | Position among the themes; lower comes first. Decimals are fine (`3.5`). |
@@ -134,8 +133,8 @@ them to keep the app's original look.
 
 With the Gradient background, a side shows art under its see-through
 panels: the conversation list is 70% opaque and the conversation 72% (82%
-and 84% for clouds), so the art shows through softly. With Solid, art is
-never shown.
+and 84% for clouds), so the art shows through softly. Solid uses plain
+color.
 
 Art is optional. A side without `background` gets a gradient made from its
 own `base` and `mantle` with a hint of `accent`, so every theme looks right
@@ -155,7 +154,7 @@ A **mesh** is a smooth gradient between two to six colors:
 ```
 
 - `distortion` and `swirl` (about 0–1) shape the blend.
-- `frame` picks the composition. Try a few values until you like it; the art never moves.
+- `frame` picks the composition. Try a few values until you like it; the art stays still.
 
 **Clouds** paint soft white clouds over a sky of three colors, top to bottom:
 

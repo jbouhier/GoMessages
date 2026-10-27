@@ -7,7 +7,7 @@ description: Fix common GoMessages problems.
 
 Google sometimes blocks sign-in from apps it doesn't recognize. Close the
 window, update your system (on Linux, WebKitGTK; on Windows, Microsoft Edge
-WebView2), and try again. If it keeps happening, please
+WebView2), and try again. If it keeps happening,
 [open an issue](https://github.com/jbouhier/GoMessages/issues) with your
 system and version.
 
@@ -19,11 +19,11 @@ choose **Sign in with Google** again.
 ## "Phone offline"
 
 Messages sync through your phone. Check that it's on, connected, and that
-Google Messages isn't restricted by battery saving.
+Google Messages is allowed to run in the background.
 
 ## Signed out after a few weeks
 
-Google ends pairings it doesn't see used. Pair again. Nothing is broken.
+Google ends pairings it doesn't see used. Pair again.
 
 ## Start fresh
 
@@ -38,13 +38,32 @@ macOS says the app "is damaged", run:
 xattr -cr /Applications/GoMessages.app
 ```
 
-## No notifications
+## No notifications or sound
 
-Check **Settings → Notifications**, that the conversation isn't muted, and
-that your system allows notifications from GoMessages.
+1. Check **Settings → Notifications**, and that the conversation is
+   unmuted. Settings shows a note when your system has banners off.
+2. On a Mac, open **System Settings → Notifications → GoMessages** and turn
+   on **Allow notifications** and **Play sound for notifications**.
+3. Notifications come from the installed app. Banners skip the conversation
+   you're reading.
 
+## A link shows no card
+
+Previews show for links from your contacts and your own messages. Change it
+in **Settings → Chats → Link previews**. Some sites share no preview.
+
+## A video or voice message won't play
+
+Choose **Open** to play it in another app.
 
 ## Linux: the app doesn't start
 
 Install GTK 4 and WebKitGTK 6.0 (see
 [getting started](/GoMessages/getting-started/#linux-requirements)).
+
+## Something else
+
+The log is in `~/Library/Application Support/GoMessages/logs/` on a Mac,
+`%AppData%\GoMessages\logs\` on Windows, `~/.config/GoMessages/logs/` on
+Linux. Attach it to an
+[issue](https://github.com/jbouhier/GoMessages/issues).
