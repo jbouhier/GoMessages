@@ -3,6 +3,25 @@
 What changed in each GoMessages release. The section for a version is also
 its release notes on GitHub.
 
+## [0.9.0] - 2026-10-27
+
+### Added
+
+- Videos show in the conversation as their picture with a play button and
+  their size. Click to play in the viewer; the video only downloads then.
+- Voice messages play in the conversation: play and pause, a waveform to
+  click or drag through, the length, and 1×, 1.5× or 2× speed. One plays at
+  a time. A format the app can't play opens in another app.
+- The info panel lists videos with the photos.
+
+### Changed
+
+- Replying to a video or voice message says so, instead of "Photo".
+
+### Fixed
+
+- Videos and voice messages sent over RCS showed only a generated file name.
+
 ## [0.8.0] - 2026-10-26
 
 ### Added
