@@ -5,8 +5,10 @@ import (
 	"embed"
 	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync"
 
 	"github.com/wailsapp/wails/v3/pkg/services/notifications"
 )
@@ -18,12 +20,58 @@ import (
 //go:embed assets/sounds/*.wav
 var soundFiles embed.FS
 
-// An Android notification for messages that arrive, a short swoosh for
-// sent ones, like the phone.
+// An Android notification for messages that arrive, a short two-note chime
+// for sent ones, like the phone.
 const (
 	defaultReceivedSound = "tethys"
-	defaultSentSound     = "swoosh"
+	defaultSentSound     = "chime"
+	// systemSound is the system's own notification sound, which the banner
+	// plays: the system mutes it in Focus or Do Not Disturb. Messages that
+	// arrive only; no system has a "sent" sound.
+	systemSound = "system"
 )
+
+// The sound playing now, so a new one (or StopSound) cuts it off: one at a
+// time, however fast someone runs through the menu.
+var (
+	playingMu sync.Mutex
+	playing   *exec.Cmd
+)
+
+// startPlayer runs a command-line player in the background, stopping the
+// one before. True when it started.
+func startPlayer(bin string, args ...string) bool {
+	cmd := exec.Command(bin, args...)
+	playingMu.Lock()
+	defer playingMu.Unlock()
+	if playing != nil && playing.Process != nil {
+		_ = playing.Process.Kill()
+	}
+	if err := cmd.Start(); err != nil {
+		playing = nil
+		return false
+	}
+	playing = cmd
+	go func() {
+		_ = cmd.Wait()
+		playingMu.Lock()
+		if playing == cmd {
+			playing = nil
+		}
+		playingMu.Unlock()
+	}()
+	return true
+}
+
+// stopPlayer stops what startPlayer started.
+func stopPlayer() {
+	playingMu.Lock()
+	defer playingMu.Unlock()
+	if playing != nil && playing.Process != nil {
+		_ = playing.Process.Kill()
+	}
+	playing = nil
+}
 
 // soundExists says whether name is one of the embedded sounds.
 func soundExists(name string) bool {

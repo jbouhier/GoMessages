@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync } from "node:fs";
-import { DEFAULT_RECEIVED, DEFAULT_SENT, SOUNDS } from "../src/lib/sounds.ts";
+import { DEFAULT_RECEIVED, DEFAULT_SENT, RECEIVED_SOUNDS, SENT_SOUNDS, SOUNDS, SYSTEM } from "../src/lib/sounds.ts";
 
 test("every listed sound has its file, and every file is listed", () => {
   const files = readdirSync(new URL("../../assets/sounds", import.meta.url))
@@ -12,4 +12,11 @@ test("every listed sound has its file, and every file is listed", () => {
     .sort();
   assert.deepEqual(SOUNDS.map((s) => s.id).sort(), files);
   assert.ok(files.includes(DEFAULT_RECEIVED) && files.includes(DEFAULT_SENT));
+});
+
+test("incoming offers the system's sound, sent offers none, never the other way", () => {
+  assert.equal(RECEIVED_SOUNDS[0].id, SYSTEM);
+  assert.equal(SENT_SOUNDS[0].id, "");
+  assert.ok(!SENT_SOUNDS.some((s) => s.id === SYSTEM));
+  assert.ok(!RECEIVED_SOUNDS.some((s) => s.id === ""));
 });

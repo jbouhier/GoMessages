@@ -305,6 +305,71 @@ test("the chosen sounds play for messages that arrive and go out", async () => {
   assert.deepEqual(sounds, ["ariel", "pop"]);
 });
 
+test("sound menus play what you rest on, one at a time, and pick without replaying", async () => {
+  const calls = [];
+  await page.route("**/rpc/PlaySound", async (r) => {
+    calls.push(`play:${r.request().postDataJSON()[0]}`);
+    await r.fulfill({ json: { result: true } });
+  });
+  await page.route("**/rpc/StopSound", async (r) => {
+    calls.push("stop");
+    await r.fulfill({ json: { result: null } });
+  });
+  await state(() => (window.gm.settingsOpen = true));
+  const menu = page.getByRole("button", { name: "Incoming message sound" });
+  await menu.scrollIntoViewIfNeeded();
+  await menu.click();
+  const item = (name) => page.getByRole("option", { name, exact: true });
+  // Sweeping past sounds plays none of them; resting on one plays it.
+  for (const n of ["Ariel", "Carme", "Ceres", "Elara"]) {
+    await item(n).hover();
+    await page.waitForTimeout(40);
+  }
+  await page.waitForTimeout(350);
+  assert.deepEqual(calls, ["play:elara"]);
+  // ↓ goes on from where the pointer is, and plays each sound.
+  await page.keyboard.press("ArrowDown");
+  await page.waitForTimeout(250);
+  assert.deepEqual(calls, ["play:elara", "play:europa"]);
+  // Picking what you just heard doesn't play it again.
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(200);
+  assert.deepEqual(calls, ["play:elara", "play:europa"]);
+  assert.equal(await state(() => window.gm.settings.received_sound), "europa");
+  assert.equal(await page.locator(".sound-menu").count(), 0);
+  // Escape stops what's playing and closes.
+  await menu.click();
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(150);
+  assert.equal(calls.at(-1), "stop");
+  assert.equal(await page.locator(".sound-menu").count(), 0);
+  // Sent offers None and no System default; incoming the other way round.
+  await page.getByRole("button", { name: "Sent message sound" }).click();
+  assert.equal(await item("None").count(), 1);
+  assert.equal(await item("System default").count(), 0);
+  await page.keyboard.press("Escape");
+});
+
+test("System default lets the banner play the system's sound", async () => {
+  const sounds = [];
+  await page.route("**/rpc/PlaySound", async (r) => {
+    sounds.push(r.request().postDataJSON()[0]);
+    await r.fulfill({ json: { result: true } });
+  });
+  const notes = [];
+  await page.route("**/rpc/Notify", async (r) => {
+    notes.push(r.request().postDataJSON());
+    await r.fulfill({ json: { result: null } });
+  });
+  await state(() => Object.assign(window.gm.settings, { notifications: true, notification_sound: true, received_sound: "system", muted: [] }));
+  await state((m) => window.gm.onMessage(m), {
+    id: "sys1", conversation_id: "3", timestamp: Date.now(), from_me: false, sender: "Lukas Weber", text: "Hi", status: "received",
+  });
+  await page.waitForTimeout(300);
+  assert.deepEqual(sounds, []);
+  assert.deepEqual(notes, [["Lukas Weber", "Hi", true]]);
+});
+
 // Regression: a reaction to my message never notified.
 test("a reaction to my message notifies, once", async () => {
   const calls = [];

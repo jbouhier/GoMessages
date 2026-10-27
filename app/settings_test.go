@@ -80,6 +80,13 @@ func TestSettingsSounds(t *testing.T) {
 	if got.ReceivedSound != "ariel" || got.SentSound != "" {
 		t.Errorf("saved: %q %q", got.ReceivedSound, got.SentSound)
 	}
+	got = parseSettings([]byte(`{"received_sound": "system", "sent_sound": "system"}`))
+	if got.SentSound != defaultSentSound {
+		t.Errorf("system for sent: %q, want the default (no system has one)", got.SentSound)
+	}
+	if got.ReceivedSound != "system" {
+		t.Errorf("system default: %q", got.ReceivedSound)
+	}
 	got = parseSettings([]byte(`{"received_sound": "../../x", "sent_sound": "gone"}`))
 	if got.ReceivedSound != defaultReceivedSound || got.SentSound != defaultSentSound {
 		t.Errorf("unknown: %q %q", got.ReceivedSound, got.SentSound)

@@ -3,7 +3,8 @@
   import { isMac, keys } from "../lib/platform";
   import { Go } from "../lib/go";
   import { THEMES } from "../theme/themes";
-  import { SOUNDS } from "../lib/sounds";
+  import { RECEIVED_SOUNDS, SENT_SOUNDS, SYSTEM } from "../lib/sounds";
+  import SoundSelect from "./SoundSelect.svelte";
   import Icon from "../ui/Icon.svelte";
 
   const s = $derived(app.settings);
@@ -34,14 +35,19 @@
 
   /** The chosen sound and a banner, as a message would bring them. */
   async function testSound() {
-    const played = await Go.PlaySound(s.received_sound).catch(() => false);
+    const own = s.received_sound !== SYSTEM;
+    const played = own ? await Go.PlaySound(s.received_sound).catch(() => false) : false;
     void Go.Notify("GoMessages", "This is how new messages sound.", !played);
   }
 
-  /** Picking a sound plays it. */
-  function pick(key: "received_sound" | "sent_sound", id: string) {
-    set(key, id);
+  /** A sound from the menus; one at a time (Go stops the last). */
+  function preview(id: string) {
     if (id) void Go.PlaySound(id).catch(() => {});
+    else stop();
+  }
+
+  function stop() {
+    void Go.StopSound().catch(() => {});
   }
 </script>
 
@@ -152,17 +158,24 @@
           </div>
         </div>
         <div class="row" class:disabled={!s.notification_sound}>
-          <div><div>Incoming message sound</div><div class="hint">Android's notification sounds.</div></div>
-          <select class="sound" aria-label="Incoming message sound" value={s.received_sound} onchange={(e) => pick("received_sound", e.currentTarget.value)}>
-            {#each SOUNDS as snd (snd.id)}<option value={snd.id}>{snd.label}</option>{/each}
-          </select>
+          <div><div>Incoming message sound</div><div class="hint">Rest on a sound to hear it.</div></div>
+          <SoundSelect
+            label="Incoming message sound"
+            value={s.received_sound}
+            options={RECEIVED_SOUNDS}
+            onpick={(id) => set("received_sound", id)}
+            onpreview={preview}
+            onstop={stop} />
         </div>
         <div class="row">
-          <div><div>Sent message sound</div><div class="hint">Plays when the phone has your message.</div></div>
-          <select class="sound" aria-label="Sent message sound" value={s.sent_sound} onchange={(e) => pick("sent_sound", e.currentTarget.value)}>
-            <option value="">None</option>
-            {#each SOUNDS as snd (snd.id)}<option value={snd.id}>{snd.label}</option>{/each}
-          </select>
+          <div><div>Sent message sound</div><div class="hint">Plays when your phone has the message.</div></div>
+          <SoundSelect
+            label="Sent message sound"
+            value={s.sent_sound}
+            options={SENT_SOUNDS}
+            onpick={(id) => set("sent_sound", id)}
+            onpreview={preview}
+            onstop={stop} />
         </div>
       </div>
 
@@ -341,23 +354,6 @@
     background: var(--selected);
   }
   .zoom,
-  .sound {
-    min-width: 130px;
-    padding: 6px 28px 6px 12px;
-    border-radius: 10px;
-    border: 1px solid var(--divider);
-    background: var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center;
-    color: var(--text);
-    font: inherit;
-    font-size: 13px;
-    appearance: none;
-    -webkit-appearance: none;
-    cursor: pointer;
-  }
-  .sound:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 1px;
-  }
   .pair {
     display: flex;
     flex-wrap: wrap;

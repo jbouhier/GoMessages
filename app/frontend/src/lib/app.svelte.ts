@@ -7,7 +7,7 @@ import { cardFileName } from "../info/vcard";
 import type { Settings as GoSettings } from "../../bindings/gomessages/models";
 import type { Contact, Conversation, LinkPreview, Media, Message, SimChoice } from "./types";
 import { isImage, isVisual, mediaLabel } from "./types";
-import { DEFAULT_RECEIVED, DEFAULT_SENT } from "./sounds";
+import { DEFAULT_RECEIVED, DEFAULT_SENT, SYSTEM } from "./sounds";
 import { addedReactions, findMessage, isPending, newTmpID, othersReactions, upsertMessage } from "../thread/messages";
 import { MAX_ATTACHMENTS, addAttachments, fileName } from "../thread/attachments";
 import { score } from "./match";
@@ -438,11 +438,11 @@ export class AppState {
     const name = s.received_sound || DEFAULT_RECEIVED;
     // In arrival order. Nothing waits on the permission prompt: Go asks at
     // launch, and on macOS the answer can take minutes. The app plays the
-    // chosen sound itself; the banner asks for the system's only when that
-    // couldn't play.
+    // chosen sound itself; the banner plays the system's when that's the
+    // choice, or when ours couldn't play.
     this.notifyQueue = this.notifyQueue
       .then(async () => {
-        const played = sound ? await Go.PlaySound(name).catch(() => false) : false;
+        const played = sound && name !== SYSTEM ? await Go.PlaySound(name).catch(() => false) : false;
         await Go.Notify(title, body, sound && !played);
       })
       .catch(() => {});

@@ -27,7 +27,7 @@ type Settings struct {
 	Notifications       bool      `json:"notifications"`
 	NotificationPreview bool      `json:"notification_preview"`
 	NotificationSound   bool      `json:"notification_sound"`
-	ReceivedSound       string    `json:"received_sound"` // which sound plays for messages that arrive: tethys, ariel… (assets/sounds)
+	ReceivedSound       string    `json:"received_sound"` // which sound plays for messages that arrive: system, or tethys, ariel… (assets/sounds)
 	SentSound           string    `json:"sent_sound"`     // the same for messages sent; "" plays none
 	EnterSends          bool      `json:"enter_sends"`
 	SendTyping          bool      `json:"send_typing"`
@@ -67,7 +67,7 @@ func parseSettings(data []byte) Settings {
 		s.LinkPreviews = "contacts"
 	}
 	// A sound this version doesn't have (renamed, or a hand edit) falls back.
-	if !soundExists(s.ReceivedSound) {
+	if s.ReceivedSound != systemSound && !soundExists(s.ReceivedSound) {
 		s.ReceivedSound = defaultReceivedSound
 	}
 	if s.SentSound != "" && !soundExists(s.SentSound) {

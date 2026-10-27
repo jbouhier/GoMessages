@@ -12,9 +12,19 @@ export const SOUNDS: Sound[] = [
     id: label.toLowerCase(),
     label,
   })),
-  { id: "swoosh", label: "Swoosh" },
+  { id: "chime", label: "Chime" },
   { id: "pop", label: "Pop" },
 ];
 
+/** The system's own notification sound, played by the banner: the system
+ *  mutes it in Focus or Do Not Disturb. */
+export const SYSTEM = "system";
+
+/** For messages that arrive: the system's sound or one of ours. */
+export const RECEIVED_SOUNDS: Sound[] = [{ id: SYSTEM, label: "System default" }, ...SOUNDS];
+
+/** For messages sent: none, or one of ours. No system has a "sent" sound. */
+export const SENT_SOUNDS: Sound[] = [{ id: "", label: "None" }, ...SOUNDS];
+
 export const DEFAULT_RECEIVED = "tethys";
-export const DEFAULT_SENT = "swoosh";
+export const DEFAULT_SENT = "chime";

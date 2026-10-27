@@ -381,10 +381,14 @@ func (m *Messages) Notify(title, body string, sound bool) error {
 	return err
 }
 
-// PlaySound plays one of the app's sounds by name ("tethys", "swoosh"…):
-// for messages that arrive or go out, and the preview in Settings. It plays
+// PlaySound plays one of the app's sounds by name ("tethys", "chime"…), or
+// "system" for the system's own: for messages that arrive or go out, and the
+// previews in Settings. One at a time: it stops the one before. It plays
 // whether or not banners can show. False when it couldn't.
 func (m *Messages) PlaySound(name string) bool {
+	if name == systemSound {
+		return playSystem()
+	}
 	path, err := soundPath(m.dir, name)
 	if err != nil {
 		log.Printf("sound: %v", err)
@@ -396,6 +400,9 @@ func (m *Messages) PlaySound(name string) bool {
 	}
 	return played
 }
+
+// StopSound stops a sound still playing: a preview, when its menu closes.
+func (m *Messages) StopSound() { stopSound() }
 
 // NotificationStatus says whether banners can show: "allowed", "denied"
 // (turned off for the app in the system's settings) or "unavailable"

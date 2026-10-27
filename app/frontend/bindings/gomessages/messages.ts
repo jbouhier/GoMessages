@@ -83,8 +83,9 @@ export function PickFile(): $CancellablePromise<string> {
 }
 
 /**
- * PlaySound plays one of the app's sounds by name ("tethys", "swoosh"…):
- * for messages that arrive or go out, and the preview in Settings. It plays
+ * PlaySound plays one of the app's sounds by name ("tethys", "chime"…), or
+ * "system" for the system's own: for messages that arrive or go out, and the
+ * previews in Settings. One at a time: it stops the one before. It plays
  * whether or not banners can show. False when it couldn't.
  */
 export function PlaySound(name: string): $CancellablePromise<boolean> {
@@ -154,6 +155,13 @@ export function ShareSupported(): $CancellablePromise<boolean> {
  */
 export function SignIn(): $CancellablePromise<void> {
     return $Call.ByID(1196053602);
+}
+
+/**
+ * StopSound stops a sound still playing: a preview, when its menu closes.
+ */
+export function StopSound(): $CancellablePromise<void> {
+    return $Call.ByID(1135749511);
 }
 
 /**

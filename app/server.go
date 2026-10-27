@@ -75,6 +75,8 @@ func (m *Messages) rpc(w http.ResponseWriter, r *http.Request) {
 		result = false
 	case "NotificationStatus":
 		result = "allowed"
+	case "StopSound":
+		// Nothing plays in a browser test.
 	case "PlaySound":
 		// No speakers in a browser test: the UI then asks the
 		// notification for the system's sound, as it would on a real miss.

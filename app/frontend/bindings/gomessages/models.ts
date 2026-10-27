@@ -47,7 +47,7 @@ export interface Settings {
     "notification_sound": boolean;
 
     /**
-     * which sound plays for messages that arrive: tethys, ariel… (assets/sounds)
+     * which sound plays for messages that arrive: system, or tethys, ariel… (assets/sounds)
      */
     "received_sound": string;
 

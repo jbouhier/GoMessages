@@ -2,8 +2,10 @@ package main
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"testing"
+	"time"
 )
 
 // Regression: messages came in without a sound.
@@ -23,7 +25,7 @@ func TestNotificationSound(t *testing.T) {
 
 // Every sound Settings lists is in the binary, and nothing else gets out.
 func TestSoundsEmbedded(t *testing.T) {
-	names := []string{"tethys", "ariel", "carme", "ceres", "elara", "europa", "iapetus", "io", "rhea", "salacia", "titan", "swoosh", "pop"}
+	names := []string{"tethys", "ariel", "carme", "ceres", "elara", "europa", "iapetus", "io", "rhea", "salacia", "titan", "chime", "pop"}
 	dir := t.TempDir()
 	for _, n := range names {
 		p, err := soundPath(dir, n)
@@ -62,5 +64,41 @@ func TestSoundPathReplacesStaleCopy(t *testing.T) {
 	}
 	if data, _ := os.ReadFile(stale); string(data) == "old" {
 		t.Error("stale copy kept")
+	}
+}
+
+// One sound at a time: a new one stops the one before, and stopPlayer stops
+// the last.
+func TestOneSoundAtATime(t *testing.T) {
+	bin, err := exec.LookPath("sleep")
+	if err != nil {
+		t.Skip("no sleep command")
+	}
+	if !startPlayer(bin, "5") {
+		t.Fatal("first didn't start")
+	}
+	playingMu.Lock()
+	first := playing
+	playingMu.Unlock()
+	if !startPlayer(bin, "5") {
+		t.Fatal("second didn't start")
+	}
+	done := make(chan struct{})
+	go func() {
+		for first.ProcessState == nil {
+			time.Sleep(10 * time.Millisecond)
+		}
+		close(done)
+	}()
+	select {
+	case <-done:
+	case <-time.After(2 * time.Second):
+		t.Fatal("the first sound kept playing")
+	}
+	stopPlayer()
+	playingMu.Lock()
+	defer playingMu.Unlock()
+	if playing != nil {
+		t.Error("still playing after stop")
 	}
 }
