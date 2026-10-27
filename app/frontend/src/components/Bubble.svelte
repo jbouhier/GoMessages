@@ -2,12 +2,24 @@
   import { app } from "../lib/app.svelte";
   import { emojiOnly } from "../lib/match";
   import { formatTime } from "../lib/time";
-  import { isImage, mediaURL, type BubbleAction, type Conversation, type Media, type Message } from "../lib/types";
+  import {
+    formatSize,
+    isAudio,
+    isVideo,
+    isVisual,
+    mediaLabel,
+    mediaURL,
+    type BubbleAction,
+    type Conversation,
+    type Media,
+    type Message,
+  } from "../lib/types";
   import { Go, openURL } from "../lib/go";
   import { isWebLink, linkify, mayPreview } from "../lib/links";
   import LinkChip from "./LinkChip.svelte";
   import Avatar from "./Avatar.svelte";
   import Icon from "./Icon.svelte";
+  import VoiceNote from "./VoiceNote.svelte";
   import { isPending } from "../lib/messages";
 
   let {
@@ -35,8 +47,11 @@
   // A send the phone hasn't taken yet has no id to react or reply to.
   const live = $derived(!isPending(m));
 
-  const images = $derived((m.media ?? []).filter(isImage));
-  const files = $derived((m.media ?? []).filter((md) => !isImage(md)));
+  // Photos and videos show as pictures (their index is the viewer's),
+  // audio as a player, anything else as a file to open.
+  const visuals = $derived((m.media ?? []).filter(isVisual));
+  const voices = $derived((m.media ?? []).filter(isAudio));
+  const files = $derived((m.media ?? []).filter((md) => !isVisual(md) && !isAudio(md)));
   const big = $derived(!m.media?.length && (emojiOnly(m.text) ?? 99) <= 3);
   const failed = $derived(m.status === "failed");
   const showSender = $derived(conv.is_group && !m.from_me && !continues && !!m.sender);
@@ -50,10 +65,6 @@
   // two in the accent colour once read.
   const receipt = $derived(m.from_me && ["sending", "sent", "delivered", "read"].includes(m.status));
   const double = $derived(m.status === "delivered" || m.status === "read");
-
-  function thumb(md: Media) {
-    return md.thumb_id ? app.mediaState(md.thumb_id, md.thumb_key ?? "", md.mime) : app.mediaState(md.id, md.key, md.mime);
-  }
 
   const segments = $derived(m.text ? linkify(m.text) : []);
   // A one-to-one chat is named after the other person; in a group, each
@@ -92,22 +103,37 @@
         class:first={!continues}
         class:last={groupEnd}
         oncontextmenu={(e) => onmenu(e, m)}>
-        {#each images as md, index (index)}
-          {@const s = thumb(md)}
+        {#each visuals as md, index (index)}
+          {@const video = isVideo(md)}
+          {@const s = app.thumbState(md)}
+          {@const full = video ? app.media[md.id] : undefined}
           {@const ratio = md.width && md.height ? md.height / md.width : 0.75}
           <button
             class="photo"
+            class:video
             style:aspect-ratio="1 / {Math.min(Math.max(ratio, 0.3), 1.6)}"
             onclick={() => app.openViewer(conv.id, m.id, index)}
-            aria-label="Open photo">
+            aria-label={video ? "Play video" : "Open photo"}>
             {#if s?.state === "ready"}
               <img src={mediaURL(s.path)} alt="" draggable="false" />
+            {:else if video && full?.state === "ready"}
+              <!-- No thumbnail: the first frame, once the file is in. -->
+              <video src="{mediaURL(full.path)}#t=0.1" preload="metadata" muted playsinline></video>
+            {:else if video}
+              <!-- No picture yet, or none to come: the play button says enough. -->
             {:else if s?.state === "failed"}
               <span class="subtle small">Photo unavailable</span>
             {:else}
               <div class="spinner"></div>
             {/if}
+            {#if video}
+              <span class="play" aria-hidden="true"><Icon name="play" size={22} /></span>
+              {#if md.size}<span class="badge">{formatSize(md.size)}</span>{/if}
+            {/if}
           </button>
+        {/each}
+        {#each voices as md, index (index)}
+          <VoiceNote {md} id="{m.id}:{index}" />
         {/each}
         {#each files as md (md.id)}
           <button class="file" onclick={() => openFile(md)}>
@@ -118,7 +144,7 @@
         {#if m.reply_to && quoted}
           <div class="quote">
             <div class="who">{quoted.from_me ? "You" : quoted.sender || conv.name}</div>
-            <div class="what">{quoted.text || (quoted.media?.length ? "📷 Photo" : "Message")}</div>
+            <div class="what">{quoted.text || mediaLabel(quoted.media)}</div>
           </div>
         {/if}
         {#if m.text}
@@ -353,11 +379,53 @@
     cursor: zoom-in;
     margin-bottom: 2px;
   }
-  .photo img {
+  .photo img,
+  .photo video {
     width: 100%;
     height: 100%;
     object-fit: cover;
     display: block;
+  }
+  .photo.video {
+    position: relative;
+    cursor: pointer;
+  }
+  .photo.video > img,
+  .photo.video > video {
+    grid-area: 1 / 1;
+  }
+  /* A round play button on the picture, light on any frame. */
+  .play {
+    grid-area: 1 / 1;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: rgba(0, 0, 0, 0.5);
+    color: #fff;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    transition: transform 0.12s ease-out, background 0.12s ease-out;
+  }
+  .play :global(svg) {
+    fill: currentColor;
+    margin-left: 3px;
+  }
+  .photo.video:hover .play {
+    transform: scale(1.06);
+    background: rgba(0, 0, 0, 0.65);
+  }
+  .badge {
+    position: absolute;
+    left: 8px;
+    bottom: 8px;
+    padding: 2px 7px;
+    border-radius: 10px;
+    background: rgba(0, 0, 0, 0.55);
+    color: #fff;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
   }
   .file {
     display: flex;

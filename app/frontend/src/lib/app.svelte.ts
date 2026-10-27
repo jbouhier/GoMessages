@@ -6,7 +6,7 @@ import { Go, copyText, on, overHTTP } from "./go";
 import { cardFileName } from "./vcard";
 import type { Settings as GoSettings } from "../../bindings/gomessages/models";
 import type { Contact, Conversation, LinkPreview, Media, Message, SimChoice } from "./types";
-import { isImage } from "./types";
+import { isImage, isVisual } from "./types";
 import { findMessage, isPending, newTmpID, upsertMessage } from "./messages";
 import { MAX_ATTACHMENTS, addAttachments, fileName } from "./attachments";
 import { score } from "./match";
@@ -52,11 +52,12 @@ export function snapWidth(raw: number): number {
   return Math.min(Math.max(raw, MIN_WIDE_WIDTH), MAX_WIDTH);
 }
 
-/** Every photo in a thread, oldest first, keyed by message and position
- *  (media IDs can repeat or be empty, so they can't tell photos apart). */
+/** Every photo and video in a thread, oldest first, keyed by message and
+ *  position (media IDs can repeat or be empty, so they can't tell them
+ *  apart). */
 export function albumOf(msgs: Message[]): { message: Message; media: Media; index: number }[] {
   return msgs.flatMap((message) =>
-    (message.media ?? []).filter(isImage).map((media, index) => ({ message, media, index })),
+    (message.media ?? []).filter(isVisual).map((media, index) => ({ message, media, index })),
   );
 }
 
@@ -114,6 +115,10 @@ export class AppState {
   switcher = $state<{ query: string; index: number } | null>(null);
   showShortcuts = $state(false);
   viewer = $state<{ conv: string; message: string; index: number } | null>(null);
+  /** The voice message playing, as "message id:index": one at a time. */
+  playing = $state<string | null>(null);
+  /** Voice message speed, kept from one message to the next. */
+  voiceRate = $state(1);
   /** The info panel beside the thread. Stays open from one chat to the next. */
   info = $state(false);
   newChat = $state<{ query: string; index: number; busy: boolean; error: string | null } | null>(null);
@@ -698,6 +703,16 @@ export class AppState {
       queueMicrotask(() => this.fetchMedia(id, key, mime));
     }
     return { state: "loading" };
+  }
+
+  /** The picture to show for a photo or video in the thread: its thumbnail
+   *  when it has one, else a photo's own file. A video without one has
+   *  none: its file can be large, so it waits for a click. */
+  thumbState(md: Media): MediaState | undefined {
+    // The thumbnail is a JPEG whatever the file is: asking for it as the
+    // video's type would save it as .mp4.
+    if (md.thumb_id) return this.mediaState(md.thumb_id, md.thumb_key ?? "", "image/jpeg");
+    return isImage(md) ? this.mediaState(md.id, md.key, md.mime) : undefined;
   }
 
   private fetchMedia(id: string, key: string, mime: string) {

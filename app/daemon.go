@@ -844,8 +844,22 @@ func extensionFor(mimeType string) string {
 		return ".mp4"
 	case "video/3gpp":
 		return ".3gp"
+	case "video/quicktime":
+		return ".mov"
+	case "video/webm":
+		return ".webm"
 	case "audio/mpeg":
 		return ".mp3"
+	case "audio/mp4", "audio/x-m4a", "audio/m4a":
+		// RCS voice messages. Go's table lists none, and the system's
+		// differs between platforms.
+		return ".m4a"
+	case "audio/aac", "audio/x-aac":
+		return ".aac"
+	case "audio/wav", "audio/x-wav", "audio/wave":
+		return ".wav"
+	case "audio/webm":
+		return ".webm"
 	case "audio/amr":
 		return ".amr"
 	case "audio/ogg":

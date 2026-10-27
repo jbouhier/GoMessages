@@ -97,10 +97,65 @@ export interface SimChoice {
   phone: string;
 }
 
+/** The MIME type without parameters, lower case. */
+function baseMime(m: Media): string {
+  return (m.mime ?? "").toLowerCase().split(";")[0].trim();
+}
+
 /** Formats the image decoder (the web view) shows inline. */
 export function isImage(m: Media): boolean {
-  const mime = m.mime.toLowerCase().split(";")[0].trim();
-  return ["image/jpeg", "image/jpg", "image/pjpeg", "image/png", "image/gif", "image/webp", "image/heic", "image/heif"].includes(mime);
+  return ["image/jpeg", "image/jpg", "image/pjpeg", "image/png", "image/gif", "image/webp", "image/heic", "image/heif"].includes(
+    baseMime(m),
+  );
+}
+
+/** A video: shown as its thumbnail in the thread, played in the viewer. */
+export function isVideo(m: Media): boolean {
+  return baseMime(m).startsWith("video/");
+}
+
+/** Audio, voice messages above all: played in the bubble. */
+export function isAudio(m: Media): boolean {
+  return baseMime(m).startsWith("audio/");
+}
+
+/** Shown as a picture in the bubble and walked in the viewer. */
+export function isVisual(m: Media): boolean {
+  return isImage(m) || isVideo(m);
+}
+
+/** What a message's media is, in a word, for reply quotes. */
+export function mediaLabel(media: Media[] | null | undefined): string {
+  const md = media?.[0];
+  if (!md) return "Message";
+  if (isImage(md)) return "📷 Photo";
+  if (isVideo(md)) return "🎥 Video";
+  if (isAudio(md)) return "🎤 Voice message";
+  return `📎 ${md.name || "File"}`;
+}
+
+/** A file size the way people read it: "840 KB", "12 MB". */
+export function formatSize(bytes: number): string {
+  if (!bytes || bytes < 0) return "";
+  if (bytes < 1000) return `${bytes} B`;
+  const units = ["KB", "MB", "GB"];
+  let n = bytes / 1000;
+  let i = 0;
+  while (n >= 1000 && i < units.length - 1) {
+    n /= 1000;
+    i++;
+  }
+  return `${n < 10 && i > 0 ? n.toFixed(1) : Math.round(n)} ${units[i]}`;
+}
+
+/** A length in seconds as m:ss (h:mm:ss past an hour). */
+export function formatDuration(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds < 0) return "";
+  const s = Math.round(seconds);
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const ss = String(s % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
 }
 
 /** URL of a file the backend downloaded into its media folder. */

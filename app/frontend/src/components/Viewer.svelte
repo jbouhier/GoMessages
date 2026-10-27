@@ -1,7 +1,7 @@
 <script lang="ts">
   import { albumOf, app } from "../lib/app.svelte";
   import { keys } from "../lib/platform";
-  import { mediaURL } from "../lib/types";
+  import { isVideo, mediaURL } from "../lib/types";
   import { Go } from "../lib/go";
   import Icon from "./Icon.svelte";
   import { anchored, atPoint, popup } from "../lib/popup";
@@ -22,6 +22,9 @@
   const album = $derived(albumOf(app.threads[v.conv]?.msgs ?? []));
   const index = $derived(album.findIndex((p) => p.message.id === v.message && p.index === v.index));
   const item = $derived(index >= 0 ? album[index] : null);
+  /** Videos play here; zoom, copy and the photo's sizing are for photos. */
+  const video = $derived(!!item && isVideo(item.media));
+  // Opening a video is what downloads it: the thread only has its thumbnail.
   const full = $derived(item ? app.mediaState(item.media.id, item.media.key, item.media.mime) : undefined);
   const thumb = $derived(
     item?.media.thumb_id ? app.media[item.media.thumb_id] : undefined,
@@ -65,12 +68,26 @@
     if (index < 0) app.viewer = null;
   });
 
+  /** The video's own size once it loads; the message's until then. */
+  let videoSize = $state({ w: 0, h: 0 });
+  // Videos fill the space like photos at Fit, small ones included.
+  const videoBox = $derived.by(() => {
+    const w = videoSize.w || item?.media.width || 0;
+    const h = videoSize.h || item?.media.height || 0;
+    if (!w || !h || !stageSize.w) return null;
+    const k = Math.min((stageSize.w - 48) / w, (stageSize.h - 32) / h);
+    return { w: Math.round(w * k), h: Math.round(h * k) };
+  });
+
   // A new photo starts fitted.
+  let playFailed = $state(false);
   $effect(() => {
     void item?.media.id;
     void item?.index;
     fit = true;
     zoom = 1;
+    playFailed = false;
+    videoSize = { w: 0, h: 0 };
   });
 
   // Fit fills the space, small pictures included.
@@ -106,7 +123,7 @@
   }
 
   async function copyImage() {
-    if (!path) return;
+    if (!path || video) return;
     try {
       const blob = await (await fetch(mediaURL(path))).blob();
       const png = blob.type === "image/png" ? blob : await toPNG(blob);
@@ -127,7 +144,7 @@
   }
 
   function saveAs() {
-    if (path) void Go.SaveAs(path, `${sender || "Messages"} photo.${path.split(".").pop()}`);
+    if (path) void Go.SaveAs(path, `${sender || "Messages"} ${video ? "video" : "photo"}.${path.split(".").pop()}`);
   }
 
   function openOutside() {
@@ -136,9 +153,13 @@
 
   function onKey(e: KeyboardEvent) {
     const k = e.key;
+    // The video's own controls have the keys while they have focus.
+    if (video && e.target === player && k !== "Escape") return;
     if (k === "Escape") app.viewer = null;
     else if (k === "ArrowLeft") go(-1);
     else if (k === "ArrowRight") go(1);
+    else if (video && (k === " " || k === "k")) togglePlay();
+    else if (video) return;
     else if (k === "+" || k === "=") zoomBy(STEP);
     else if (k === "-") zoomBy(1 / STEP);
     else if (k === "0") fit = true;
@@ -151,16 +172,27 @@
     e.stopPropagation();
   }
 
+  let player = $state<HTMLVideoElement>();
+  function togglePlay() {
+    if (!player) return;
+    if (player.paused) void player.play().catch(() => {});
+    else player.pause();
+  }
+  // A voice message playing stops for the video.
+  $effect(() => {
+    if (video && path) app.playing = null;
+  });
+
   function onWheel(e: WheelEvent) {
     // Pinch (ctrlKey on trackpads) or ⌘/Ctrl+wheel zooms; plain scrolling pans.
-    if (!e.ctrlKey && !e.metaKey) return;
+    if (video || (!e.ctrlKey && !e.metaKey)) return;
     e.preventDefault();
     zoomBy(Math.exp(-e.deltaY * 0.01), { x: e.clientX, y: e.clientY });
   }
 
   let drag: { x: number; y: number; left: number; top: number } | null = null;
   function onDown(e: PointerEvent) {
-    if (!stage || e.button !== 0) return;
+    if (!stage || e.button !== 0 || video) return;
     drag = { x: e.clientX, y: e.clientY, left: stage.scrollLeft, top: stage.scrollTop };
   }
   function onMove(e: PointerEvent) {
@@ -187,21 +219,23 @@
   }}
   onkeydown={onKey} onpointermove={onMove} onpointerup={() => (drag = null)} onclick={() => (menu = null)} />
 
-<div class="viewer" role="dialog" aria-label="Photo">
+<div class="viewer" role="dialog" aria-label={video ? "Video" : "Photo"}>
   <header class="drag">
     <div class="who">
       <div>{sender}</div>
       <div class="when">{when}{album.length > 1 ? `  ·  ${index + 1} of ${album.length}` : ""}</div>
     </div>
     <div class="actions">
-      <button title="Zoom out  −" onclick={() => zoomBy(1 / STEP)}><Icon name="minus" /></button>
-      <button class="scale" title={fit ? "Show at actual size  1" : "Fit to the window  0"} onclick={() => (fit ? ((fit = false), (zoom = 1)) : (fit = true))}>
-        {fit ? "Fit" : `${Math.round(zoom * 100)}%`}
-      </button>
-      <button title="Zoom in  +" onclick={() => zoomBy(STEP)}><Icon name="plus" /></button>
-      <span class="gap"></span>
+      {#if !video}
+        <button title="Zoom out  −" onclick={() => zoomBy(1 / STEP)}><Icon name="minus" /></button>
+        <button class="scale" title={fit ? "Show at actual size  1" : "Fit to the window  0"} onclick={() => (fit ? ((fit = false), (zoom = 1)) : (fit = true))}>
+          {fit ? "Fit" : `${Math.round(zoom * 100)}%`}
+        </button>
+        <button title="Zoom in  +" onclick={() => zoomBy(STEP)}><Icon name="plus" /></button>
+        <span class="gap"></span>
+      {/if}
       {#if path}
-        <button title="Copy image  {keys('⌘C')}" onclick={copyImage}><Icon name="copy" /></button>
+        {#if !video}<button title="Copy image  {keys('⌘C')}" onclick={copyImage}><Icon name="copy" /></button>{/if}
         <button title="Save as…" onclick={saveAs}><Icon name="download" /></button>
         <button title="Open in another app" onclick={openOutside}><Icon name="external-link" /></button>
       {/if}
@@ -212,14 +246,57 @@
   <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
   <div
     class="stage"
-    class:panning={!fit}
+    class:panning={!fit && !video}
     bind:this={stage}
     onwheel={onWheel}
     onpointerdown={onDown}
     onclick={(e) => {
       if (e.target === stage) app.viewer = null;
     }}>
-    {#if shown}
+    {#if video && path}
+      {#key path}
+        <!-- svelte-ignore a11y_media_has_caption -->
+        <video
+          class="player"
+          bind:this={player}
+          src={mediaURL(path)}
+          controls
+          autoplay
+          playsinline
+          poster={thumb?.state === "ready" ? mediaURL(thumb.path) : undefined}
+          style:width={videoBox ? `${videoBox.w}px` : null}
+          style:height={videoBox ? `${videoBox.h}px` : null}
+          onloadedmetadata={(e) => {
+            const el = e.currentTarget as HTMLVideoElement;
+            if (el.videoWidth) videoSize = { w: el.videoWidth, h: el.videoHeight };
+          }}
+          onerror={() => (playFailed = true)}
+          oncontextmenu={(e) => {
+            e.preventDefault();
+            menu = { x: e.clientX, y: e.clientY };
+          }}></video>
+      {/key}
+      {#if playFailed}
+        <p class="missing over-note">
+          This video can't play here.
+          <button class="link" onclick={openOutside}>Open in another app</button>
+        </p>
+      {/if}
+    {:else if video && full?.state === "failed"}
+      <p class="missing">This video isn't available.</p>
+    {:else if video}
+      <!-- Downloading: the thumbnail holds the place. -->
+      {#if thumb?.state === "ready"}
+        <img
+          class="poster"
+          src={mediaURL(thumb.path)}
+          alt=""
+          draggable="false"
+          style:width={videoBox ? `${videoBox.w}px` : null}
+          style:height={videoBox ? `${videoBox.h}px` : null} />
+      {/if}
+      <div class="spinner over"></div>
+    {:else if shown}
       <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
       <img
         src={mediaURL(shown)}
@@ -247,16 +324,16 @@
 
   {#if album.length > 1}
     {#if index > 0}
-      <button class="nav left" title="Previous photo  ←" onclick={() => go(-1)}><Icon name="chevron-left" size={22} /></button>
+      <button class="nav left" title="Previous  ←" onclick={() => go(-1)}><Icon name="chevron-left" size={22} /></button>
     {/if}
     {#if index < album.length - 1}
-      <button class="nav right" title="Next photo  →" onclick={() => go(1)}><Icon name="chevron-right" size={22} /></button>
+      <button class="nav right" title="Next  →" onclick={() => go(1)}><Icon name="chevron-right" size={22} /></button>
     {/if}
   {/if}
 
   {#if menu}
-    <div class="menu" role="menu" tabindex="-1" aria-label="Photo" use:anchored={atPoint(menu.x, menu.y)} use:popup={{ onclose: () => (menu = null) }}>
-      <button class="item" role="menuitem" onclick={() => { menu = null; void copyImage(); }}>Copy image</button>
+    <div class="menu" role="menu" tabindex="-1" aria-label={video ? "Video" : "Photo"} use:anchored={atPoint(menu.x, menu.y)} use:popup={{ onclose: () => (menu = null) }}>
+      {#if !video}<button class="item" role="menuitem" onclick={() => { menu = null; void copyImage(); }}>Copy image</button>{/if}
       <button class="item" role="menuitem" onclick={() => { menu = null; saveAs(); }}>Save as…</button>
       <button class="item" role="menuitem" onclick={() => { menu = null; openOutside(); }}>Open in another app</button>
     </div>
@@ -347,6 +424,28 @@
   }
   .missing {
     color: #9aa0a6;
+  }
+  .player,
+  .poster {
+    display: block;
+    max-width: calc(100% - 48px);
+    max-height: calc(100% - 32px);
+    border-radius: 4px;
+    background: #000;
+    outline: none;
+  }
+  .poster {
+    opacity: 0.6;
+  }
+  .over-note {
+    position: absolute;
+    bottom: 32px;
+    text-align: center;
+  }
+  .link {
+    color: #a8c7fa;
+    text-decoration: underline;
+    margin-left: 6px;
   }
   .nav {
     position: absolute;

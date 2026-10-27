@@ -171,6 +171,52 @@ test("the viewer walks the photos and Escape closes it", async () => {
   await until("the viewer to close", () => !window.gm.viewer);
 });
 
+// Regression: an RCS video showed as its generated file name, no preview.
+test("a video shows its thumbnail and downloads only when opened", async () => {
+  await open("Haruto Sato", "2");
+  const tile = page.locator(".photo.video");
+  await tile.locator("img").waitFor();
+  assert.ok(await tile.locator(".play").isVisible(), "a play button on the thumbnail");
+  assert.equal(await tile.locator(".badge").textContent(), "242 KB");
+  assert.equal(await page.locator(".bubble .file").count(), 0, "no file chip with the phone's name");
+  assert.equal(await state(() => window.gm.media["demo-video-1"]), undefined, "the video waits for a click");
+  await tile.click();
+  await until("the video to download", () => window.gm.media["demo-video-1"]?.state === "ready");
+  await page.locator(".viewer video.player").waitFor();
+  assert.ok(!(await page.locator(".viewer .scale").count()), "no zoom for a video");
+  await page.keyboard.press("Escape");
+  await until("the viewer to close", () => !window.gm.viewer);
+});
+
+// Regression: an RCS voice message showed as its generated .m4a name.
+test("a voice message plays in its bubble, with its waveform and length", async () => {
+  await open("Haruto Sato", "2");
+  const voice = page.locator(".voice");
+  await voice.waitFor();
+  await until("the waveform", () => {
+    const h = [...document.querySelectorAll(".voice .bar")].map((b) => b.style.height);
+    return h.length === 40 && new Set(h).size > 5;
+  });
+  assert.equal(await voice.locator(".time").textContent(), "0:08");
+  await voice.getByRole("button", { name: "Play" }).click();
+  await until("it to play", () => window.gm.playing?.endsWith(":0"));
+  await until("the position to move", () => document.querySelector(".voice .bar.played"));
+  assert.ok(await voice.locator(".speed").isVisible(), "the speed button once started");
+  await voice.locator(".speed").click();
+  assert.equal(await state(() => window.gm.voiceRate), 1.5);
+  await voice.getByRole("button", { name: "Pause" }).click();
+  await until("it to stop", () => !window.gm.playing);
+});
+
+test("a reply to a voice message names it", async () => {
+  await open("Haruto Sato", "2");
+  await page.locator(".voice").waitFor();
+  await page.locator(".voice").hover();
+  await page.locator(".row:has(.voice) .act[aria-label='Reply']").click();
+  assert.equal(await page.locator(".composer .replying .what").textContent(), "🎤 Voice message");
+  await page.getByRole("button", { name: "Cancel reply" }).click();
+});
+
 test("a sent message goes from sending to read", async () => {
   await open("JB Bouhier", "1");
   const box = page.getByPlaceholder("RCS message");

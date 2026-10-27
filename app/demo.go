@@ -15,9 +15,10 @@ import (
 )
 
 // demoAssets are the demo's contact photos and shared pictures: AI-generated
-// portraits (CC0, faker-js/assets-person-portrait) and Unsplash photos.
+// portraits (CC0, faker-js/assets-person-portrait) and Unsplash photos, plus
+// a short video made from one of them and a synthesized voice message.
 //
-//go:embed assets/demo/*.jpg
+//go:embed assets/demo/*.jpg assets/demo/*.mp4 assets/demo/*.m4a
 var demoAssets embed.FS
 
 // demo serves sample data through the same protocol, so the app can be
@@ -147,6 +148,23 @@ func (d *demo) start(ctx context.Context) {
 			Media:     []Media{{ID: id, ThumbID: id + "-thumb", Mime: "image/jpeg", Name: id + ".jpg", Width: p.w, Height: p.h}},
 		}}, d.msgs["5"][i:]...)...)
 	}
+	// A voice message and a video from Haruto, before his last message, for
+	// the voice player and video playback. Named like the phone names them.
+	hs := d.msgs["2"]
+	d.nextID++
+	voice := Message{
+		ID: fmt.Sprint(d.nextID), ConversationID: "2", Sender: "Haruto Sato", Status: "received",
+		Timestamp: now.Add(-45 * time.Minute).UnixMilli(),
+		Media:     []Media{{ID: "demo-voice-1", Mime: "audio/mp4", Name: "AUD-20261027-WA0003.m4a", Size: 34574}},
+	}
+	d.nextID++
+	video := Message{
+		ID: fmt.Sprint(d.nextID), ConversationID: "2", Sender: "Haruto Sato", Status: "received",
+		Timestamp: now.Add(-42 * time.Minute).UnixMilli(), Text: "Walked past this on the way",
+		Media: []Media{{ID: "demo-video-1", ThumbID: "demo-video-1-thumb", Mime: "video/mp4",
+			Name: "PXL_20261027_101830512.mp4", Size: 241913, Width: 720, Height: 480}},
+	}
+	d.msgs["2"] = append(hs[:1:1], append([]Message{voice, video}, hs[1:]...)...)
 	// A long history for Oliver, to exercise paging and scrolling.
 	lines := []string{"Did you see the game last night?", "Lunch tomorrow?", "Running late, 10 min",
 		"Haha that's amazing 😂", "Can you send me the address?", "Sure, here it is: 42 Main St",
@@ -329,9 +347,10 @@ func (d *demo) handle(ctx context.Context, cmd string, raw json.RawMessage) (any
 	case "download":
 		var a struct {
 			MediaID string `json:"media_id"`
+			Mime    string `json:"mime"`
 		}
 		_ = json.Unmarshal(raw, &a)
-		return d.photo(a.MediaID)
+		return d.photo(a.MediaID, a.Mime)
 	case "link_preview":
 		var a struct {
 			URL string `json:"url"`
@@ -395,13 +414,19 @@ func (d *demo) avatars(ids []string) (any, error) {
 	return out, nil
 }
 
-// photo serves the demo pictures and their thumbnails.
-func (d *demo) photo(id string) (any, error) {
+// photo serves the demo pictures, video and voice message, and thumbnails.
+func (d *demo) photo(id, mimeType string) (any, error) {
 	name, ok := strings.CutPrefix(id, "demo-")
 	if !ok {
 		return nil, errors.New("no such media")
 	}
-	path, err := d.asset(name+".jpg", id+".jpg")
+	// demo-video-1 as video/mp4 is video-1.mp4; thumbnails and photos are
+	// JPEGs.
+	ext := ".jpg"
+	if mimeType != "" {
+		ext = extensionFor(mimeType)
+	}
+	path, err := d.asset(name+ext, id+ext)
 	if err != nil {
 		return nil, errors.New("no such media")
 	}

@@ -5,7 +5,7 @@
   import { albumOf, app } from "../lib/app.svelte";
   import { openURL } from "../lib/go";
   import { isWebLink, linkify, mayPreview, shortURL } from "../lib/links";
-  import { mediaURL, type Conversation, type Media, type Person } from "../lib/types";
+  import { isVideo, mediaURL, type Conversation, type Person } from "../lib/types";
   import Avatar from "./Avatar.svelte";
   import Icon from "./Icon.svelte";
   import { vcard, vcards } from "../lib/vcard";
@@ -41,10 +41,6 @@
   function share(e: MouseEvent) {
     const card = conv.is_group ? vcards(shareable) : vcard({ ...shareable[0], name: conv.name });
     void app.shareCard(conv.name, card, e.currentTarget as HTMLElement);
-  }
-
-  function thumb(md: Media) {
-    return md.thumb_id ? app.mediaState(md.thumb_id, md.thumb_key ?? "", md.mime) : app.mediaState(md.id, md.key, md.mime);
   }
 
   /** A title only where the link previews setting allows fetching it. */
@@ -127,12 +123,14 @@
 
     {#if photos.length}
       <section>
-        <h3>Photos <span class="subtle small">· recent</span></h3>
+        <h3>Photos &amp; videos <span class="subtle small">· recent</span></h3>
         <div class="grid">
           {#each photos as ph (`${ph.message.id}:${ph.index}`)}
-            {@const s = thumb(ph.media)}
-            <button class="tile" aria-label="Open photo" onclick={() => app.openViewer(conv.id, ph.message.id, ph.index)}>
+            {@const s = app.thumbState(ph.media)}
+            {@const video = isVideo(ph.media)}
+            <button class="tile" aria-label={video ? "Play video" : "Open photo"} onclick={() => app.openViewer(conv.id, ph.message.id, ph.index)}>
               {#if s?.state === "ready"}<img src={mediaURL(s.path)} alt="" draggable="false" />{/if}
+              {#if video}<span class="play" aria-hidden="true"><Icon name="play" size={12} /></span>{/if}
             </button>
           {/each}
         </div>
@@ -160,7 +158,7 @@
     {/if}
 
     {#if !photos.length && !links.length && app.threads[conv.id]?.loaded}
-      <p class="empty subtle small">Photos and links from this chat show up here.</p>
+      <p class="empty subtle small">Photos, videos and links from this chat show up here.</p>
     {/if}
   </div>
 </aside>
@@ -358,6 +356,7 @@
     gap: 4px;
   }
   .tile {
+    position: relative;
     aspect-ratio: 1;
     border-radius: 6px;
     overflow: hidden;
@@ -372,6 +371,22 @@
   }
   .tile:hover img {
     opacity: 0.85;
+  }
+  .tile .play {
+    position: absolute;
+    left: 4px;
+    bottom: 4px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: rgba(0, 0, 0, 0.55);
+    color: #fff;
+  }
+  .tile .play :global(svg) {
+    fill: currentColor;
+    margin-left: 1px;
   }
   .empty {
     text-align: center;

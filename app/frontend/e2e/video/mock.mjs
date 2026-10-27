@@ -59,6 +59,14 @@ function seed() {
       timestamp: now - 8 * D - (2 - i) * MIN, text: "",
       media: [{ id, thumb_id: id + "-thumb", mime: "image/jpeg", name: id + ".jpg", width: w, height: h, key: "", size: 0 }] });
   });
+  msgs["2"].splice(1, 0,
+    { id: String(++nextID), conversation_id: "2", sender: "Haruto Sato", status: "received", from_me: false,
+      timestamp: now - 45 * MIN, text: "",
+      media: [{ id: "demo-voice-1", mime: "audio/mp4", name: "AUD-20261027-WA0003.m4a", key: "", size: 34574 }] },
+    { id: String(++nextID), conversation_id: "2", sender: "Haruto Sato", status: "received", from_me: false,
+      timestamp: now - 42 * MIN, text: "Walked past this on the way",
+      media: [{ id: "demo-video-1", thumb_id: "demo-video-1-thumb", mime: "video/mp4", name: "PXL_20261027_101830512.mp4",
+        key: "", size: 241913, width: 720, height: 480 }] });
   const lines = ["Did you see the game last night?", "Lunch tomorrow?", "Running late, 10 min", "Haha that's amazing 😂",
     "Can you send me the address?", "Sure, here it is: 42 Main St", "Thanks! See you there 👍", "How was the trip?",
     "Long story, tell you later", "This one is a longer message to check that wrapping works across several lines when the bubble gets narrow."];
@@ -100,7 +108,10 @@ function handle(cmd, a = {}) {
     case "sims": return [{ number: 1, label: "Personal", phone: "+1 555 123 0001" }, { number: 2, label: "Work", phone: "+1 555 123 0002" }];
     case "avatars": return Object.fromEntries((a.ids ?? []).map((id) =>
       [id, fs.existsSync(path.join(ASSETS, `avatar-${id}.jpg`)) ? `/x/avatar-${id}.jpg` : ""]));
-    case "download": return { path: `/x/${a.media_id.replace(/^demo-/, "")}.jpg` };
+    case "download": {
+      const ext = { "video/mp4": ".mp4", "audio/mp4": ".m4a" }[a.mime] ?? ".jpg";
+      return { path: `/x/${a.media_id.replace(/^demo-/, "")}${ext}` };
+    }
     case "conversations": return Object.values(convs).sort((x, y) => y.timestamp - x.timestamp);
     case "messages": {
       let l = msgs[a.conversation_id] ?? [];
@@ -135,7 +146,7 @@ const settings = { mode: "light", theme: "default", background: "gradient", tran
   sidebar_width: 340, sidebar_wide_width: 340, notifications: false, notification_preview: true, notification_sound: false,
   enter_sends: true, send_typing: true, muted: [] };
 
-const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".jpg": "image/jpeg", ".png": "image/png" };
+const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".jpg": "image/jpeg", ".png": "image/png", ".mp4": "video/mp4", ".m4a": "audio/mp4" };
 http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://x");
   if (url.pathname === "/events") {

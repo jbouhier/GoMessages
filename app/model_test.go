@@ -79,6 +79,10 @@ func TestExtensionForCommonTypes(t *testing.T) {
 		"image/webp":               ".webp",
 		"image/heic":               ".heic",
 		"video/mp4":                ".mp4",
+		"video/quicktime":          ".mov",
+		"audio/mp4":                ".m4a",
+		"audio/x-m4a":              ".m4a",
+		"audio/aac":                ".aac",
 		"application/pdf":          ".pdf",
 		"application/x-not-a-type": ".bin",
 	}

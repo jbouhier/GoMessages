@@ -1,7 +1,7 @@
 <script lang="ts">
   import { app } from "../lib/app.svelte";
   import { keys, commandKey } from "../lib/platform";
-  import type { Conversation } from "../lib/types";
+  import { mediaLabel, type Conversation } from "../lib/types";
   import Icon from "./Icon.svelte";
   import { popup } from "../lib/popup";
   import { attachmentKind, attachmentURL, fileName } from "../lib/attachments";
@@ -103,7 +103,7 @@
         <Icon name="reply" size={16} />
         <div class="quote">
           <div class="who">Replying to {replying.from_me ? "yourself" : replying.sender || conv.name}</div>
-          <div class="what subtle">{replying.text || (replying.media?.length ? "📷 Photo" : "Message")}</div>
+          <div class="what subtle">{replying.text || mediaLabel(replying.media)}</div>
         </div>
         <button class="icon-button tiny" title="Cancel reply  Esc" aria-label="Cancel reply" onclick={() => delete app.replyTo[conv.id]}>
           <Icon name="close" size={14} />
