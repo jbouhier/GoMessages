@@ -27,6 +27,8 @@ type Settings struct {
 	Notifications       bool      `json:"notifications"`
 	NotificationPreview bool      `json:"notification_preview"`
 	NotificationSound   bool      `json:"notification_sound"`
+	ReceivedSound       string    `json:"received_sound"` // which sound plays for messages that arrive: tethys, ariel… (assets/sounds)
+	SentSound           string    `json:"sent_sound"`     // the same for messages sent; "" plays none
 	EnterSends          bool      `json:"enter_sends"`
 	SendTyping          bool      `json:"send_typing"`
 	LinkPreviews        string    `json:"link_previews"` // whose links get a preview: contacts, everyone, or off
@@ -43,6 +45,7 @@ func defaultSettings() Settings {
 	return Settings{
 		Mode: "system", Theme: "default", Background: "gradient", Zoom: 1, SidebarVisible: true, SidebarWidth: 340, SidebarWideWidth: 340,
 		Notifications: true, NotificationPreview: true, NotificationSound: true, EnterSends: true, SendTyping: true, LinkPreviews: "contacts",
+		ReceivedSound: defaultReceivedSound, SentSound: defaultSentSound,
 	}
 }
 
@@ -62,6 +65,13 @@ func parseSettings(data []byte) Settings {
 	case "contacts", "everyone", "off":
 	default:
 		s.LinkPreviews = "contacts"
+	}
+	// A sound this version doesn't have (renamed, or a hand edit) falls back.
+	if !soundExists(s.ReceivedSound) {
+		s.ReceivedSound = defaultReceivedSound
+	}
+	if s.SentSound != "" && !soundExists(s.SentSound) {
+		s.SentSound = defaultSentSound
 	}
 	s.Transparency = math.Min(math.Max(s.Transparency, 0), 100)
 	if math.IsNaN(s.Transparency) {

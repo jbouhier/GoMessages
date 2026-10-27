@@ -21,7 +21,7 @@ Two top-level folders: `app/` (the Go + Svelte desktop app) and `site/` (the web
 | `webviewauth_darwin.go`, `_windows.go`, `_linux.go` | URL and cookies of the sign-in window, per platform |
 | `webviewauth_native.go` | Reaches the web view inside Wails' window (Windows, Linux) |
 | `appearance_*.go`, `zoom_*.go` | Window light/dark, behind-window blur, page zoom |
-| `sound.go`, `sound_*.go` | The new-message sound: played by the app on macOS and Linux, left to the toast on Windows |
+| `sound.go`, `sound_*.go` | The notification sounds (`assets/sounds/`, embedded): `PlaySound` plays one with each platform's own player |
 | `*_test.go` | Go tests |
 
 ## UI (`app/frontend/`)
@@ -29,11 +29,11 @@ Two top-level folders: `app/` (the Go + Svelte desktop app) and `site/` (the web
 | Path | What it holds |
 |---|---|
 | `src/App.svelte`, `src/main.ts` | Layout, window title, keys that aren't in the menu |
-| `src/lib/` | Core: `app.svelte.ts` (all state, and everything that talks to the backend), `go.ts` (the one door to Go: Wails bindings in the app, `fetch` and SSE with `?http`), `types.ts` (the backend's shapes, media kinds), `popup.ts` (keyboard and placement for menus), `platform.ts` (`⌘` vs `Ctrl`, who draws the title bar), `time.ts`, `match.ts` |
+| `src/lib/` | Core: `app.svelte.ts` (all state, and everything that talks to the backend), `go.ts` (the one door to Go: Wails bindings in the app, `fetch` and SSE with `?http`), `types.ts` (the backend's shapes, media kinds), `popup.ts` (keyboard and placement for menus), `platform.ts` (`⌘` vs `Ctrl`, who draws the title bar), `sounds.ts` (the sounds Settings offers), `time.ts`, `match.ts` |
 | `src/ui/` | Shared pieces: `Icon` and `icons.ts`, `Avatar`, `ConfirmDialog`, `EmojiPicker`, `ListButtons`, `WindowControls` |
 | `src/sidebar/` | Conversation list, `Switcher` (⌘K), `NewChat` |
 | `src/thread/` | `Thread`, `Bubble`, `Composer`; `messages.ts` (matching sends to the phone's echo, new reactions), `attachments.ts` (files waiting in the message box) |
-| `src/media/` | `Viewer` (photos and videos), `VoiceNote` (player and waveform), `audio.ts` |
+| `src/media/` | `Viewer` (photos and videos), `VideoThumb` and `poster.ts` (a video's picture: its thumbnail or first frame), `VoiceNote` (player and waveform), `audio.ts` |
 | `src/links/` | `LinkChip`, `LinkCard` (hover), `LinkPreview` (card in the bubble), `links.ts` (finding links, whose links get a preview) |
 | `src/info/` | The info panel, `vcard.ts` (contact cards) |
 | `src/settings/` | `SettingsPage`, `Shortcuts` |

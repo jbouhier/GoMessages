@@ -83,6 +83,15 @@ export function PickFile(): $CancellablePromise<string> {
 }
 
 /**
+ * PlaySound plays one of the app's sounds by name ("tethys", "swoosh"…):
+ * for messages that arrive or go out, and the preview in Settings. It plays
+ * whether or not banners can show. False when it couldn't.
+ */
+export function PlaySound(name: string): $CancellablePromise<boolean> {
+    return $Call.ByID(1851196761, name);
+}
+
+/**
  * RequestNotifications asks for permission (the app also asks at launch).
  */
 export function RequestNotifications(): $CancellablePromise<boolean> {

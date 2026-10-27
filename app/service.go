@@ -365,21 +365,36 @@ func (m *Messages) mediaFile(path string) string {
 
 // Notify shows a desktop notification for a new message or reaction.
 func (m *Messages) Notify(title, body string, sound bool) error {
-	// The sound plays even when notifications can't show (outside the .app
-	// bundle), and then the notification doesn't play it a second time.
-	played := sound && playSound()
+	// sound asks for the system's sound: the UI plays the chosen one itself
+	// (PlaySound) and only asks here when that couldn't play.
 	if !m.notifyOK {
-		log.Printf("notification not shown: notifications unavailable (sound played: %v)", played)
+		log.Printf("notification not shown: notifications unavailable")
 		return nil
 	}
 	err := m.notifier.SendNotification(notifications.NotificationOptions{
 		ID: fmt.Sprint(time.Now().UnixNano()), Title: title, Body: body,
-		Sound: notificationSound(sound && !played),
+		Sound: notificationSound(sound),
 	})
 	if err != nil {
 		log.Printf("notification failed: %v", err)
 	}
 	return err
+}
+
+// PlaySound plays one of the app's sounds by name ("tethys", "swoosh"…):
+// for messages that arrive or go out, and the preview in Settings. It plays
+// whether or not banners can show. False when it couldn't.
+func (m *Messages) PlaySound(name string) bool {
+	path, err := soundPath(m.dir, name)
+	if err != nil {
+		log.Printf("sound: %v", err)
+		return false
+	}
+	played := playFile(path)
+	if !played {
+		log.Printf("sound: no player for %s", name)
+	}
+	return played
 }
 
 // NotificationStatus says whether banners can show: "allowed", "denied"

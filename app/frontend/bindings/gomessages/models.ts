@@ -45,6 +45,16 @@ export interface Settings {
     "notifications": boolean;
     "notification_preview": boolean;
     "notification_sound": boolean;
+
+    /**
+     * which sound plays for messages that arrive: tethys, ariel… (assets/sounds)
+     */
+    "received_sound": string;
+
+    /**
+     * the same for messages sent; "" plays none
+     */
+    "sent_sound": string;
     "enter_sends": boolean;
     "send_typing": boolean;
 

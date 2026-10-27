@@ -188,6 +188,22 @@ test("a video shows its thumbnail and downloads only when opened", async () => {
   await until("the viewer to close", () => !window.gm.viewer);
 });
 
+// Regression: a video sent without a usable thumbnail showed a blank tile.
+test("a video without a thumbnail shows its first frame", async () => {
+  await open("Haruto Sato", "2");
+  await page.locator(".photo.video img").first().waitFor();
+  await state(() => {
+    const t = window.gm.threads["2"];
+    const v = t.msgs.find((m) => m.media?.[0]?.mime === "video/mp4");
+    t.msgs.push({ ...v, id: "nothumb", timestamp: Date.now(), media: [{ ...v.media[0], thumb_id: "" }] });
+    t.msgs.push({ ...v, id: "badthumb", timestamp: Date.now() + 1, media: [{ ...v.media[0], thumb_id: "demo-no-such-thumb" }] });
+  });
+  await until("both frames", () => {
+    const imgs = [...document.querySelectorAll(".photo.video img")].filter((i) => i.src.startsWith("data:image/jpeg") && i.naturalWidth > 0);
+    return imgs.length === 2;
+  });
+});
+
 // Regression: an RCS voice message showed as its generated .m4a name.
 test("a voice message plays in its bubble, with its waveform and length", async () => {
   await open("Haruto Sato", "2");
@@ -262,6 +278,31 @@ test("a new message shows a banner with sound, once per burst, as the settings s
     ["Lukas Weber", "New message", true],
     ["Lukas Weber", "New message", false],
   ]);
+});
+
+test("the chosen sounds play for messages that arrive and go out", async () => {
+  const sounds = [];
+  await page.route("**/rpc/PlaySound", async (r) => {
+    sounds.push(r.request().postDataJSON()[0]);
+    await r.fulfill({ json: { result: true } });
+  });
+  const notes = [];
+  await page.route("**/rpc/Notify", async (r) => {
+    notes.push(r.request().postDataJSON());
+    await r.fulfill({ json: { result: null } });
+  });
+  await state(() => Object.assign(window.gm.settings, { notifications: true, notification_sound: true, received_sound: "ariel", sent_sound: "pop", muted: [] }));
+  await state((m) => window.gm.onMessage(m), {
+    id: "s1", conversation_id: "3", timestamp: Date.now(), from_me: false, sender: "Lukas Weber", text: "Hallo", status: "received",
+  });
+  await page.waitForTimeout(300);
+  // Played by the app: the banner itself stays quiet.
+  assert.deepEqual(notes, [["Lukas Weber", "Hallo", false]]);
+  await open("Oliver Bennett", "4");
+  await page.locator(".composer textarea").fill("On my way");
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(500);
+  assert.deepEqual(sounds, ["ariel", "pop"]);
 });
 
 // Regression: a reaction to my message never notified.

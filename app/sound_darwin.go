@@ -4,12 +4,12 @@ package main
 
 import "os/exec"
 
-// playSound plays the new-message sound here instead of leaving it to
-// Notification Center, which stays silent when the app's "Play sound for
-// notifications" is off, as a permission carried over from the old app can
-// leave it. True when it played, so the notification itself stays quiet.
-func playSound() bool {
-	cmd := exec.Command("/usr/bin/afplay", "/System/Library/Sounds/Glass.aiff")
+// playFile plays a sound file with macOS's own player. The app plays its
+// sounds itself rather than through Notification Center, which stays
+// silent when the app's "Play sound for notifications" is off. True when it
+// started.
+func playFile(path string) bool {
+	cmd := exec.Command("/usr/bin/afplay", path)
 	if err := cmd.Start(); err != nil {
 		return false
 	}
@@ -17,6 +17,6 @@ func playSound() bool {
 	return true
 }
 
-// notificationSoundName is the sound a notification asks for when playSound
-// couldn't play: none, the default.
+// notificationSoundName is the sound a notification asks for when the app
+// couldn't play its own: none, the default.
 const notificationSoundName = ""

@@ -8,6 +8,7 @@
   import { isVideo, mediaURL, type Conversation, type Person } from "../lib/types";
   import Avatar from "../ui/Avatar.svelte";
   import Icon from "../ui/Icon.svelte";
+  import VideoThumb from "../media/VideoThumb.svelte";
   import { vcard, vcards } from "./vcard";
 
   let { conv }: { conv: Conversation } = $props();
@@ -126,10 +127,10 @@
         <h3>Photos &amp; videos <span class="subtle small">· recent</span></h3>
         <div class="grid">
           {#each photos as ph (`${ph.message.id}:${ph.index}`)}
-            {@const s = app.thumbState(ph.media)}
             {@const video = isVideo(ph.media)}
+            {@const s = video ? undefined : app.thumbState(ph.media)}
             <button class="tile" aria-label={video ? "Play video" : "Open photo"} onclick={() => app.openViewer(conv.id, ph.message.id, ph.index)}>
-              {#if s?.state === "ready"}<img src={mediaURL(s.path)} alt="" draggable="false" />{/if}
+              {#if video}<VideoThumb md={ph.media} />{:else if s?.state === "ready"}<img src={mediaURL(s.path)} alt="" draggable="false" />{/if}
               {#if video}<span class="play" aria-hidden="true"><Icon name="play" size={12} /></span>{/if}
             </button>
           {/each}
@@ -363,13 +364,13 @@
     background: var(--hover);
     padding: 0;
   }
-  .tile img {
+  .tile :global(img) {
     width: 100%;
     height: 100%;
     object-fit: cover;
     display: block;
   }
-  .tile:hover img {
+  .tile:hover :global(img) {
     opacity: 0.85;
   }
   .tile .play {

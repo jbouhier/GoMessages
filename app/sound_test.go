@@ -1,6 +1,10 @@
 package main
 
-import "testing"
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
 
 // Regression: messages came in without a sound.
 func TestNotificationSound(t *testing.T) {
@@ -14,5 +18,49 @@ func TestNotificationSound(t *testing.T) {
 		}
 	} else if s == nil || s.Silent || s.Name != notificationSoundName {
 		t.Errorf("sound on: %+v, want %q", s, notificationSoundName)
+	}
+}
+
+// Every sound Settings lists is in the binary, and nothing else gets out.
+func TestSoundsEmbedded(t *testing.T) {
+	names := []string{"tethys", "ariel", "carme", "ceres", "elara", "europa", "iapetus", "io", "rhea", "salacia", "titan", "swoosh", "pop"}
+	dir := t.TempDir()
+	for _, n := range names {
+		p, err := soundPath(dir, n)
+		if err != nil {
+			t.Fatalf("%s: %v", n, err)
+		}
+		if fi, err := os.Stat(p); err != nil || fi.Size() < 1000 {
+			t.Errorf("%s: not written (%v)", n, err)
+		}
+		if filepath.Dir(p) != filepath.Join(dir, "sounds") {
+			t.Errorf("%s: written to %s", n, p)
+		}
+	}
+	for _, bad := range []string{"", "../settings", "tethys.wav", "nope", "a/b"} {
+		if _, err := soundPath(dir, bad); err == nil {
+			t.Errorf("%q: accepted", bad)
+		}
+	}
+	if !soundExists(defaultReceivedSound) || !soundExists(defaultSentSound) {
+		t.Error("a default sound is missing")
+	}
+}
+
+// A copy left by an older version is replaced, not played.
+func TestSoundPathReplacesStaleCopy(t *testing.T) {
+	dir := t.TempDir()
+	stale := filepath.Join(dir, "sounds", "pop.wav")
+	if err := os.MkdirAll(filepath.Dir(stale), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(stale, []byte("old"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := soundPath(dir, "pop"); err != nil {
+		t.Fatal(err)
+	}
+	if data, _ := os.ReadFile(stale); string(data) == "old" {
+		t.Error("stale copy kept")
 	}
 }

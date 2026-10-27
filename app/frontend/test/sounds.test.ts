@@ -1,0 +1,15 @@
+// The sounds Settings lists are the files Go plays, and the defaults are
+// among them. Run with `just unit`.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readdirSync } from "node:fs";
+import { DEFAULT_RECEIVED, DEFAULT_SENT, SOUNDS } from "../src/lib/sounds.ts";
+
+test("every listed sound has its file, and every file is listed", () => {
+  const files = readdirSync(new URL("../../assets/sounds", import.meta.url))
+    .filter((f) => f.endsWith(".wav"))
+    .map((f) => f.slice(0, -4))
+    .sort();
+  assert.deepEqual(SOUNDS.map((s) => s.id).sort(), files);
+  assert.ok(files.includes(DEFAULT_RECEIVED) && files.includes(DEFAULT_SENT));
+});

@@ -75,6 +75,10 @@ func (m *Messages) rpc(w http.ResponseWriter, r *http.Request) {
 		result = false
 	case "NotificationStatus":
 		result = "allowed"
+	case "PlaySound":
+		// No speakers in a browser test: the UI then asks the
+		// notification for the system's sound, as it would on a real miss.
+		result = false
 	case "SetAppearance", "SetBlur":
 		// The browser follows its own color scheme.
 	case "DropFiles":

@@ -706,6 +706,8 @@ func (d *daemon) download(c *libgm.Client, id, key64, mimeType string) (any, err
 	}
 	r, err := c.DownloadMedia(id, key)
 	if err != nil {
+		// A thumbnail that fails leaves a video tile blank: worth a line.
+		d.log.Warn().Err(err).Str("media_id", id).Str("mime", mimeType).Msg("Media download failed")
 		return nil, err
 	}
 	defer r.Close()

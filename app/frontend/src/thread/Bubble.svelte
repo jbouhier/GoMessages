@@ -21,6 +21,7 @@
   import Avatar from "../ui/Avatar.svelte";
   import Icon from "../ui/Icon.svelte";
   import VoiceNote from "../media/VoiceNote.svelte";
+  import VideoThumb from "../media/VideoThumb.svelte";
   import { isPending } from "./messages";
 
   let {
@@ -116,8 +117,7 @@
         oncontextmenu={(e) => onmenu(e, m)}>
         {#each visuals as md, index (index)}
           {@const video = isVideo(md)}
-          {@const s = app.thumbState(md)}
-          {@const full = video ? app.media[md.id] : undefined}
+          {@const s = video ? undefined : app.thumbState(md)}
           {@const ratio = md.width && md.height ? md.height / md.width : 0.75}
           <button
             class="photo"
@@ -125,13 +125,10 @@
             style:aspect-ratio="1 / {Math.min(Math.max(ratio, 0.3), 1.6)}"
             onclick={() => app.openViewer(conv.id, m.id, index)}
             aria-label={video ? "Play video" : "Open photo"}>
-            {#if s?.state === "ready"}
+            {#if video}
+              <VideoThumb {md} />
+            {:else if s?.state === "ready"}
               <img src={mediaURL(s.path)} alt="" draggable="false" />
-            {:else if video && full?.state === "ready"}
-              <!-- No thumbnail: the first frame, once the file is in. -->
-              <video src="{mediaURL(full.path)}#t=0.1" preload="metadata" muted playsinline></video>
-            {:else if video}
-              <!-- No picture yet, or none to come: the play button says enough. -->
             {:else if s?.state === "failed"}
               <span class="subtle small">Photo unavailable</span>
             {:else}
@@ -393,8 +390,7 @@
     cursor: zoom-in;
     margin-bottom: 2px;
   }
-  .photo img,
-  .photo video {
+  .photo img {
     width: 100%;
     height: 100%;
     object-fit: cover;
@@ -404,13 +400,21 @@
     position: relative;
     cursor: pointer;
   }
-  .photo.video > img,
-  .photo.video > video {
+  .photo.video > :global(img),
+  .photo.video > :global(.spinner) {
     grid-area: 1 / 1;
+  }
+  .photo.video > :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
   }
   /* A round play button on the picture, light on any frame. */
   .play {
     grid-area: 1 / 1;
+    position: relative; /* over the picture, whichever paints last */
+    z-index: 1;
     width: 52px;
     height: 52px;
     border-radius: 50%;

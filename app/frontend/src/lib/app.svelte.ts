@@ -7,6 +7,7 @@ import { cardFileName } from "../info/vcard";
 import type { Settings as GoSettings } from "../../bindings/gomessages/models";
 import type { Contact, Conversation, LinkPreview, Media, Message, SimChoice } from "./types";
 import { isImage, isVisual, mediaLabel } from "./types";
+import { DEFAULT_RECEIVED, DEFAULT_SENT } from "./sounds";
 import { addedReactions, findMessage, isPending, newTmpID, othersReactions, upsertMessage } from "../thread/messages";
 import { MAX_ATTACHMENTS, addAttachments, fileName } from "../thread/attachments";
 import { score } from "./match";
@@ -104,6 +105,8 @@ export class AppState {
     notifications: true,
     notification_preview: true,
     notification_sound: true,
+    received_sound: DEFAULT_RECEIVED,
+    sent_sound: DEFAULT_SENT,
     enter_sends: true,
     send_typing: true,
     link_previews: "contacts",
@@ -432,9 +435,17 @@ export class AppState {
     const now = Date.now();
     const sound = s.notification_sound && now - this.lastSound > 2000;
     if (sound) this.lastSound = now;
+    const name = s.received_sound || DEFAULT_RECEIVED;
     // In arrival order. Nothing waits on the permission prompt: Go asks at
-    // launch, and on macOS the answer can take minutes.
-    this.notifyQueue = this.notifyQueue.then(() => Go.Notify(title, body, sound)).catch(() => {});
+    // launch, and on macOS the answer can take minutes. The app plays the
+    // chosen sound itself; the banner asks for the system's only when that
+    // couldn't play.
+    this.notifyQueue = this.notifyQueue
+      .then(async () => {
+        const played = sound ? await Go.PlaySound(name).catch(() => false) : false;
+        await Go.Notify(title, body, sound && !played);
+      })
+      .catch(() => {});
     return this.notifyQueue;
   }
 
@@ -668,11 +679,23 @@ export class AppState {
     if (sim !== undefined) args.sim_number = sim;
     try {
       await this.call("send", args);
+      this.playSent();
     } catch (e) {
       const m = this.threads[conv]?.msgs.find((x) => x.id === tmp);
       if (m) m.status = "failed";
       this.showToast(`Not sent: ${e}`);
     }
+  }
+
+  private lastSentSound = 0;
+  /** The sent sound, once the phone has the message; once for a batch of
+   *  files sent together. */
+  private playSent() {
+    const name = this.settings.sent_sound;
+    const now = Date.now();
+    if (!name || now - this.lastSentSound < 800) return;
+    this.lastSentSound = now;
+    void Go.PlaySound(name).catch(() => {});
   }
 
   typed() {

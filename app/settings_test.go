@@ -68,3 +68,20 @@ func TestLoadSettings(t *testing.T) {
 		t.Fatalf("%+v", got)
 	}
 }
+
+// Older files have no sound choices; a sound this version doesn't have
+// falls back; "" for sent messages means none and stays.
+func TestSettingsSounds(t *testing.T) {
+	got := parseSettings([]byte(`{}`))
+	if got.ReceivedSound != defaultReceivedSound || got.SentSound != defaultSentSound {
+		t.Errorf("defaults: %q %q", got.ReceivedSound, got.SentSound)
+	}
+	got = parseSettings([]byte(`{"received_sound": "ariel", "sent_sound": ""}`))
+	if got.ReceivedSound != "ariel" || got.SentSound != "" {
+		t.Errorf("saved: %q %q", got.ReceivedSound, got.SentSound)
+	}
+	got = parseSettings([]byte(`{"received_sound": "../../x", "sent_sound": "gone"}`))
+	if got.ReceivedSound != defaultReceivedSound || got.SentSound != defaultSentSound {
+		t.Errorf("unknown: %q %q", got.ReceivedSound, got.SentSound)
+	}
+}
