@@ -2,7 +2,7 @@
 // `just unit`, or `bun test ./test` from frontend/.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addedReactions, findMessage, isPending, newTmpID, othersReactions, upsertMessage } from "../src/lib/messages.ts";
+import { addedReactions, findMessage, isPending, newTmpID, othersReactions, upsertMessage } from "../src/thread/messages.ts";
 import type { Message } from "../src/lib/types.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;

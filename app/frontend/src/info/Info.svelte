@@ -4,11 +4,11 @@
   // from what the app holds: it never waits on the phone.
   import { albumOf, app } from "../lib/app.svelte";
   import { openURL } from "../lib/go";
-  import { isWebLink, linkify, mayPreview, shortURL } from "../lib/links";
+  import { isWebLink, linkify, mayPreview, shortURL } from "../links/links";
   import { isVideo, mediaURL, type Conversation, type Person } from "../lib/types";
-  import Avatar from "./Avatar.svelte";
-  import Icon from "./Icon.svelte";
-  import { vcard, vcards } from "../lib/vcard";
+  import Avatar from "../ui/Avatar.svelte";
+  import Icon from "../ui/Icon.svelte";
+  import { vcard, vcards } from "./vcard";
 
   let { conv }: { conv: Conversation } = $props();
 

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { app } from "../lib/app.svelte";
-  import { mountBackdrop } from "../lib/backdrop";
-  import { backgroundOf } from "../lib/themes";
+  import { mountBackdrop } from "./backdrop";
+  import { backgroundOf } from "./themes";
 
   // The theme's own background under the panes: a CSS painting, with a
   // shader over it for the themes that have one. Transparency fades it.

@@ -2,9 +2,9 @@
   import { app } from "../lib/app.svelte";
   import { keys, commandKey } from "../lib/platform";
   import { mediaLabel, type Conversation } from "../lib/types";
-  import Icon from "./Icon.svelte";
+  import Icon from "../ui/Icon.svelte";
   import { popup } from "../lib/popup";
-  import { attachmentKind, attachmentURL, fileName } from "../lib/attachments";
+  import { attachmentKind, attachmentURL, fileName } from "./attachments";
 
   let { conv }: { conv: Conversation } = $props();
   let input = $state<HTMLTextAreaElement>();

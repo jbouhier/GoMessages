@@ -1,7 +1,7 @@
 // Unit tests for contact cards. Run with `just unit`.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cardFileName, vcard, vcards } from "../src/lib/vcard.ts";
+import { cardFileName, vcard, vcards } from "../src/info/vcard.ts";
 
 test("a named contact", () => {
   assert.equal(

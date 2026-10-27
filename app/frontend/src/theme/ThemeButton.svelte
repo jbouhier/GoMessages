@@ -5,8 +5,8 @@
   import { app } from "../lib/app.svelte";
   import { keys } from "../lib/platform";
   import { anchored, popup, type Anchor } from "../lib/popup";
-  import { THEMES } from "../lib/themes";
-  import Icon from "./Icon.svelte";
+  import { THEMES } from "./themes";
+  import Icon from "../ui/Icon.svelte";
 
   type Mode = "system" | "light" | "dark";
   const MODES: [Mode, string][] = [

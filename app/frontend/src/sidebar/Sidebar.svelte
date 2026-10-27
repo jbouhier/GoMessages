@@ -4,10 +4,10 @@
   import { app, MIN_WIDE_WIDTH, snapWidth } from "../lib/app.svelte";
   import { shortTime } from "../lib/time";
   import type { Conversation } from "../lib/types";
-  import Avatar from "./Avatar.svelte";
-  import Icon from "./Icon.svelte";
-  import ListButtons from "./ListButtons.svelte";
-  import ConfirmDialog from "./ConfirmDialog.svelte";
+  import Avatar from "../ui/Avatar.svelte";
+  import Icon from "../ui/Icon.svelte";
+  import ListButtons from "../ui/ListButtons.svelte";
+  import ConfirmDialog from "../ui/ConfirmDialog.svelte";
   import { anchored, atPoint, popup, type Anchor } from "../lib/popup";
 
   let dragWidth = $state<number | null>(null);

@@ -3,14 +3,14 @@
 
 import { flushSync } from "svelte";
 import { Go, copyText, on, overHTTP } from "./go";
-import { cardFileName } from "./vcard";
+import { cardFileName } from "../info/vcard";
 import type { Settings as GoSettings } from "../../bindings/gomessages/models";
 import type { Contact, Conversation, LinkPreview, Media, Message, SimChoice } from "./types";
 import { isImage, isVisual, mediaLabel } from "./types";
-import { addedReactions, findMessage, isPending, newTmpID, othersReactions, upsertMessage } from "./messages";
-import { MAX_ATTACHMENTS, addAttachments, fileName } from "./attachments";
+import { addedReactions, findMessage, isPending, newTmpID, othersReactions, upsertMessage } from "../thread/messages";
+import { MAX_ATTACHMENTS, addAttachments, fileName } from "../thread/attachments";
 import { score } from "./match";
-import { themeOf } from "./themes";
+import { themeOf } from "../theme/themes";
 
 export type Link = "starting" | "unpaired" | "pairing" | "connecting" | "connected" | "phone_offline" | "error";
 export type Pairing = { kind: "idle" } | { kind: "signing-in" } | { kind: "emoji"; emoji: string; account: string };

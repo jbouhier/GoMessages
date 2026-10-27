@@ -1,8 +1,8 @@
 <script lang="ts">
   import { app } from "../lib/app.svelte";
   import { section } from "../lib/match";
-  import Avatar from "./Avatar.svelte";
-  import Icon from "./Icon.svelte";
+  import Avatar from "../ui/Avatar.svelte";
+  import Icon from "../ui/Icon.svelte";
 
   let input = $state<HTMLInputElement>();
   let listEl = $state<HTMLDivElement>();

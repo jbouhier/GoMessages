@@ -2,8 +2,8 @@
   import { app, zoomStep } from "../lib/app.svelte";
   import { isMac, keys } from "../lib/platform";
   import { Go } from "../lib/go";
-  import { THEMES } from "../lib/themes";
-  import Icon from "./Icon.svelte";
+  import { THEMES } from "../theme/themes";
+  import Icon from "../ui/Icon.svelte";
 
   const s = $derived(app.settings);
 

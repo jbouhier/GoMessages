@@ -2,21 +2,21 @@
   import { app } from "./lib/app.svelte";
   import { commandKey, customTitleBar, isMac } from "./lib/platform";
   import { setTitle } from "./lib/go";
-  import { backgroundOf, paneOpacity } from "./lib/themes";
+  import { backgroundOf, paneOpacity } from "./theme/themes";
   import { Go } from "./lib/go";
-  import Backdrop from "./components/Backdrop.svelte";
-  import LinkCard from "./components/LinkCard.svelte";
-  import NewChat from "./components/NewChat.svelte";
-  import Pairing from "./components/Pairing.svelte";
-  import SettingsPage from "./components/SettingsPage.svelte";
-  import Shortcuts from "./components/Shortcuts.svelte";
-  import Sidebar from "./components/Sidebar.svelte";
-  import Switcher from "./components/Switcher.svelte";
-  import ThemeButton from "./components/ThemeButton.svelte";
-  import Info from "./components/Info.svelte";
-  import Thread from "./components/Thread.svelte";
-  import Viewer from "./components/Viewer.svelte";
-  import WindowControls from "./components/WindowControls.svelte";
+  import Backdrop from "./theme/Backdrop.svelte";
+  import LinkCard from "./links/LinkCard.svelte";
+  import NewChat from "./sidebar/NewChat.svelte";
+  import Pairing from "./pairing/Pairing.svelte";
+  import SettingsPage from "./settings/SettingsPage.svelte";
+  import Shortcuts from "./settings/Shortcuts.svelte";
+  import Sidebar from "./sidebar/Sidebar.svelte";
+  import Switcher from "./sidebar/Switcher.svelte";
+  import ThemeButton from "./theme/ThemeButton.svelte";
+  import Info from "./info/Info.svelte";
+  import Thread from "./thread/Thread.svelte";
+  import Viewer from "./media/Viewer.svelte";
+  import WindowControls from "./ui/WindowControls.svelte";
 
   app.start();
 

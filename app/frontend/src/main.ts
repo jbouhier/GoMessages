@@ -1,6 +1,6 @@
 import { mount } from "svelte";
 import "./app.css";
-import { themeCSS, underOf } from "./lib/themes";
+import { themeCSS, underOf } from "./theme/themes";
 import { overHTTP } from "./lib/go";
 import App from "./App.svelte";
 

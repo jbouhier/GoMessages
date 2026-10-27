@@ -3,7 +3,7 @@
   import { keys } from "../lib/platform";
   import { isVideo, mediaURL } from "../lib/types";
   import { Go } from "../lib/go";
-  import Icon from "./Icon.svelte";
+  import Icon from "../ui/Icon.svelte";
   import { anchored, atPoint, popup } from "../lib/popup";
 
   const MIN = 0.1;

@@ -1,9 +1,9 @@
 <script lang="ts">
   import { app } from "../lib/app.svelte";
-  import { FLAT, nextSpeed, waveform, type Waveform } from "../lib/audio";
+  import { FLAT, nextSpeed, waveform, type Waveform } from "./audio";
   import { Go } from "../lib/go";
   import { formatDuration, formatSize, mediaURL, type Media } from "../lib/types";
-  import Icon from "./Icon.svelte";
+  import Icon from "../ui/Icon.svelte";
 
   /** id is the message id and the audio's index in it: one player plays at
    *  a time across the app. */

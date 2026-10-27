@@ -1,7 +1,7 @@
 // Unit tests for linkify. Run with `just unit`.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isWebLink, linkify, mayPreview, shortURL } from "../src/lib/links.ts";
+import { isWebLink, linkify, mayPreview, shortURL } from "../src/links/links.ts";
 
 const hrefs = (t: string) => linkify(t).filter((s) => s.href).map((s) => s.href);
 

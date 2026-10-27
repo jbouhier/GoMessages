@@ -3,16 +3,16 @@
   import { app } from "../lib/app.svelte";
   import { dayLabel, sameDay } from "../lib/time";
   import type { BubbleAction, Conversation, Message } from "../lib/types";
-  import { isPending } from "../lib/messages";
+  import { isPending } from "./messages";
   import { anchored, atPoint, popup, type Anchor } from "../lib/popup";
-  import ConfirmDialog from "./ConfirmDialog.svelte";
-  import EmojiPicker from "./EmojiPicker.svelte";
-  import Avatar from "./Avatar.svelte";
+  import ConfirmDialog from "../ui/ConfirmDialog.svelte";
+  import EmojiPicker from "../ui/EmojiPicker.svelte";
+  import Avatar from "../ui/Avatar.svelte";
   import Bubble from "./Bubble.svelte";
   import Composer from "./Composer.svelte";
-  import Icon from "./Icon.svelte";
-  import ThemeButton from "./ThemeButton.svelte";
-  import ListButtons from "./ListButtons.svelte";
+  import Icon from "../ui/Icon.svelte";
+  import ThemeButton from "../theme/ThemeButton.svelte";
+  import ListButtons from "../ui/ListButtons.svelte";
 
   const QUICK_REACTIONS = ["❤️", "👍", "😂", "😮", "😢", "🙏"];
 

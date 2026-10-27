@@ -1,7 +1,7 @@
 // Unit tests for the message box's files. Run with `just unit`.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { MAX_ATTACHMENTS, addAttachments, attachmentKind, attachmentURL, fileName } from "../src/lib/attachments.ts";
+import { MAX_ATTACHMENTS, addAttachments, attachmentKind, attachmentURL, fileName } from "../src/thread/attachments.ts";
 
 test("file names from macOS, Linux and Windows paths", () => {
   assert.equal(fileName("/Users/jb/Desktop/cat.jpg"), "cat.jpg");

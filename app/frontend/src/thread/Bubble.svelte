@@ -15,13 +15,13 @@
     type Message,
   } from "../lib/types";
   import { Go, openURL } from "../lib/go";
-  import { isWebLink, linkify, mayPreview } from "../lib/links";
-  import LinkChip from "./LinkChip.svelte";
-  import LinkPreview from "./LinkPreview.svelte";
-  import Avatar from "./Avatar.svelte";
-  import Icon from "./Icon.svelte";
-  import VoiceNote from "./VoiceNote.svelte";
-  import { isPending } from "../lib/messages";
+  import { isWebLink, linkify, mayPreview } from "../links/links";
+  import LinkChip from "../links/LinkChip.svelte";
+  import LinkPreview from "../links/LinkPreview.svelte";
+  import Avatar from "../ui/Avatar.svelte";
+  import Icon from "../ui/Icon.svelte";
+  import VoiceNote from "../media/VoiceNote.svelte";
+  import { isPending } from "./messages";
 
   let {
     conv,

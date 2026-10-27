@@ -5,9 +5,9 @@
   // Hovering or focusing it opens the bigger card (LinkCard.svelte).
   import { app } from "../lib/app.svelte";
   import { openURL } from "../lib/go";
-  import { shortURL } from "../lib/links";
+  import { shortURL } from "./links";
   import { mediaURL } from "../lib/types";
-  import Icon from "./Icon.svelte";
+  import Icon from "../ui/Icon.svelte";
 
   let { href }: { href: string } = $props();
 

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { app } from "../lib/app.svelte";
   import { isMac } from "../lib/platform";
-  import Avatar from "./Avatar.svelte";
+  import Avatar from "../ui/Avatar.svelte";
 
   let input = $state<HTMLInputElement>();
   let list = $state<HTMLDivElement>();

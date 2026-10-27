@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { icons, type IconName } from "../lib/icons";
+  import { icons, type IconName } from "./icons";
 
   let { name, size = 18 }: { name: IconName; size?: number } = $props();
 </script>

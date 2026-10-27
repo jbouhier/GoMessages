@@ -1,6 +1,6 @@
 // Message list bookkeeping: matching the phone's echo of a send to the
 // optimistic bubble shown at once. Pure, so it runs under `node --test`.
-import type { Message, Reaction } from "./types";
+import type { Message, Reaction } from "../lib/types";
 
 /** Local placeholder for a send the phone hasn't echoed yet. */
 export const isPending = (x: Message) => x.id.startsWith("tmp_");

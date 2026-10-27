@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { formatDuration, formatSize, isAudio, isImage, isVideo, isVisual, mediaLabel, type Media } from "../src/lib/types.ts";
-import { BARS, FLAT, SPEEDS, nextSpeed, peaks } from "../src/lib/audio.ts";
+import { BARS, FLAT, SPEEDS, nextSpeed, peaks } from "../src/media/audio.ts";
 
 const md = (mime: string, name = ""): Media => ({ id: "m", key: "", mime, name, size: 0 });
 
