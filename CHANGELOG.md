@@ -7,20 +7,32 @@ its release notes on GitHub.
 
 ### Added
 
-- Videos show in the conversation as their picture with a play button and
-  their size. Click to play in the viewer; the video only downloads then.
-- Voice messages play in the conversation: play and pause, a waveform to
-  click or drag through, the length, and 1×, 1.5× or 2× speed. One plays at
-  a time. A format the app can't play opens in another app.
+- Videos show in the conversation as their picture, with a play button and
+  their size. Click to play full size; the video downloads then.
+- Voice messages play in the conversation: a waveform to click or drag
+  through, the length, and 1×, 1.5× or 2× speed. One plays at a time.
+- Links show a card with the page's picture, title and site.
+- Settings → Notifications: pick the incoming message sound (Android's
+  sounds, or System default) and a sent message sound. Rest on a sound in
+  the menu to hear it.
+- Reactions to your messages notify you.
+- Settings says when your system has banners turned off.
 - The info panel lists videos with the photos.
 
 ### Changed
 
+- The app plays notification sounds itself, so they play even when the
+  system's notification sound is off. One sound per burst of messages.
 - Replying to a video or voice message says so, instead of "Photo".
+- Link previews ask the way link-preview crawlers do, so more sites share
+  one.
 
 ### Fixed
 
 - Videos and voice messages sent over RCS showed only a generated file name.
+- A video without a thumbnail showed a blank picture.
+- Notifications waited on the permission prompt and could stay silent.
+- The photo viewer's loading spinner sat at the left edge on macOS.
 
 ## [0.8.0] - 2026-10-26
 
