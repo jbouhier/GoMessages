@@ -4,6 +4,7 @@
   import { isVideo, mediaURL } from "../lib/types";
   import { Go } from "../lib/go";
   import Icon from "../ui/Icon.svelte";
+  import { poster } from "./poster";
   import { anchored, atPoint, popup } from "../lib/popup";
 
   const MIN = 0.1;
@@ -31,6 +32,28 @@
   );
   const shown = $derived(full?.state === "ready" ? full.path : thumb?.state === "ready" ? thumb.path : null);
   const path = $derived(full?.state === "ready" ? full.path : null);
+
+  // A video's picture: the phone's thumbnail, or else its own first frame
+  // once the file is in. Big videos often come without a usable thumbnail.
+  let thumbBroken = $state(false);
+  let frame = $state<string | null>(null);
+  const thumbURL = $derived(thumb?.state === "ready" && !thumbBroken ? mediaURL(thumb.path) : null);
+  $effect(() => {
+    void photo;
+    thumbBroken = false;
+    frame = null;
+  });
+  $effect(() => {
+    if (!video || thumbURL || !path) return;
+    let live = true;
+    void poster(mediaURL(path)).then((f) => {
+      if (live) frame = f;
+    });
+    return () => {
+      live = false;
+    };
+  });
+  const posterURL = $derived(thumbURL ?? frame ?? undefined);
 
   // The picture's size. The full file gives it exactly; while only the
   // thumbnail is in, it stands in at the photo's size (from the message, or
@@ -263,7 +286,7 @@
           controls
           autoplay
           playsinline
-          poster={thumb?.state === "ready" ? mediaURL(thumb.path) : undefined}
+          poster={posterURL}
           style:width={videoBox ? `${videoBox.w}px` : null}
           style:height={videoBox ? `${videoBox.h}px` : null}
           onloadedmetadata={(e) => {
@@ -286,12 +309,13 @@
       <p class="missing">This video isn't available.</p>
     {:else if video}
       <!-- Downloading: the thumbnail holds the place. -->
-      {#if thumb?.state === "ready"}
+      {#if thumbURL}
         <img
           class="poster"
-          src={mediaURL(thumb.path)}
+          src={thumbURL}
           alt=""
           draggable="false"
+          onerror={() => (thumbBroken = true)}
           style:width={videoBox ? `${videoBox.w}px` : null}
           style:height={videoBox ? `${videoBox.h}px` : null} />
       {/if}

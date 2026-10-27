@@ -204,6 +204,52 @@ test("a video without a thumbnail shows its first frame", async () => {
   });
 });
 
+// Regression: a 507 MB video with no thumbnail played with a blank poster
+// in the viewer: only the phone's thumbnail was ever used there.
+test("the viewer shows a video's first frame when it has no usable thumbnail", async () => {
+  await open("Haruto Sato", "2");
+  await page.locator(".photo.video img").first().waitFor();
+  const add = (id, media) =>
+    state(
+      ([id, media]) => {
+        const t = window.gm.threads["2"];
+        const v = t.msgs.find((m) => m.media?.[0]?.mime === "video/mp4");
+        t.msgs.push({ ...v, id, timestamp: Date.now(), media: [{ ...v.media[0], ...media }] });
+      },
+      [id, media],
+    );
+  const poster = () => page.locator(".viewer video.player").getAttribute("poster");
+  const frameIn = () =>
+    until("the first frame as the poster", () =>
+      document.querySelector(".viewer video.player")?.getAttribute("poster")?.startsWith("data:image/jpeg"),
+    );
+
+  // Too big for the tile to fetch: its frame only comes once opened.
+  await add("huge", { thumb_id: "", size: 507_000_000 });
+  const huge = page.locator(".photo.video").last();
+  await huge.locator(".play").waitFor();
+  assert.equal(await huge.locator("img").count(), 0, "no picture before the video is opened");
+  assert.equal(await state(() => window.gm.media["demo-video-1"]), undefined, "a big video waits for a click");
+  await huge.click();
+  await until("the video to download", () => window.gm.media["demo-video-1"]?.state === "ready");
+  await frameIn();
+  await page.keyboard.press("Escape");
+  await until("the viewer to close", () => !window.gm.viewer);
+
+  // A thumbnail that won't download falls back the same way.
+  await add("badthumb", { thumb_id: "demo-no-such-thumb" });
+  await page.locator(".photo.video").last().click();
+  await page.locator(".viewer video.player").waitFor();
+  await frameIn();
+  await page.keyboard.press("Escape");
+  await until("the viewer to close", () => !window.gm.viewer);
+
+  // A good thumbnail still wins over the frame.
+  await page.locator(".photo.video").first().click();
+  await page.locator(".viewer video.player").waitFor();
+  assert.ok(!(await poster())?.startsWith("data:"), "the phone's thumbnail as the poster");
+});
+
 // Regression: an RCS voice message showed as its generated .m4a name.
 test("a voice message plays in its bubble, with its waveform and length", async () => {
   await open("Haruto Sato", "2");
