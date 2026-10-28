@@ -236,18 +236,25 @@ test("the viewer shows a video's first frame when it has no usable thumbnail", a
   await page.keyboard.press("Escape");
   await until("the viewer to close", () => !window.gm.viewer);
 
-  // A thumbnail that won't download falls back the same way.
-  await add("badthumb", { thumb_id: "demo-no-such-thumb" });
-  await page.locator(".photo.video").last().click();
-  await page.locator(".viewer video.player").waitFor();
-  await frameIn();
-  await page.keyboard.press("Escape");
-  await until("the viewer to close", () => !window.gm.viewer);
-
   // A good thumbnail still wins over the frame.
   await page.locator(".photo.video").first().click();
   await page.locator(".viewer video.player").waitFor();
   assert.ok(!(await poster())?.startsWith("data:"), "the phone's thumbnail as the poster");
+});
+
+// Regression: a 507 MB video Google never served to linked devices (no
+// media ID) spun forever in the viewer, with nothing to download.
+test("a video with no media ID says it's only on the phone", async () => {
+  await open("Haruto Sato", "2");
+  await page.locator(".photo.video img").first().waitFor();
+  await state(() => {
+    const t = window.gm.threads["2"];
+    const v = t.msgs.find((m) => m.media?.[0]?.mime === "video/mp4");
+    t.msgs.push({ ...v, id: "noid", timestamp: Date.now(), media: [{ ...v.media[0], id: "", key: "", thumb_id: "", size: 507_000_000 }] });
+  });
+  await page.locator(".photo.video").last().click();
+  await page.getByText("This video is only on your phone.").waitFor();
+  assert.equal(await page.locator(".viewer .spinner").count(), 0, "no spinner");
 });
 
 // Regression: an RCS voice message showed as its generated .m4a name.

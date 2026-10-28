@@ -86,6 +86,8 @@ export class AppState {
   search = $state("");
   typing = $state<Record<string, number>>({});
   media = $state<Record<string, MediaState>>({});
+  /** Bytes in so far, for media being downloaded. */
+  progress = $state<Record<string, number>>({});
   previews = $state<Record<string, PreviewState>>({});
   linkCard = $state<LinkCard | null>(null);
   avatars = $state<Record<string, string | null>>({});
@@ -345,6 +347,9 @@ export class AppState {
         break;
       case "message":
         this.onMessage(data as Message);
+        break;
+      case "download_progress":
+        if (this.media[data.media_id]?.state === "loading") this.progress[data.media_id] = data.bytes;
         break;
       case "typing":
         if (data.typing) this.typing[data.conversation_id] = Date.now();
@@ -775,10 +780,12 @@ export class AppState {
 
   private fetchMedia(id: string, key: string, mime: string) {
     this.media[id] = { state: "loading" };
-    this.call("download", { media_id: id, key, mime }).then(
-      (v) => (this.media[id] = v?.path ? { state: "ready", path: v.path } : { state: "failed" }),
-      () => (this.media[id] = { state: "failed" }),
-    );
+    this.call("download", { media_id: id, key, mime })
+      .then(
+        (v) => (this.media[id] = v?.path ? { state: "ready", path: v.path } : { state: "failed" }),
+        () => (this.media[id] = { state: "failed" }),
+      )
+      .finally(() => delete this.progress[id]);
   }
 
   /** A link's preview, fetched on first sight like media. */

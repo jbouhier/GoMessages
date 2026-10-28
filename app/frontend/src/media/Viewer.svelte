@@ -1,7 +1,7 @@
 <script lang="ts">
   import { albumOf, app } from "../lib/app.svelte";
   import { keys } from "../lib/platform";
-  import { isVideo, mediaURL } from "../lib/types";
+  import { formatSize, isVideo, mediaURL } from "../lib/types";
   import { Go } from "../lib/go";
   import Icon from "../ui/Icon.svelte";
   import { poster } from "./poster";
@@ -307,6 +307,10 @@
       {/if}
     {:else if video && full?.state === "failed"}
       <p class="missing">This video isn't available.</p>
+    {:else if video && !item?.media.id}
+      <!-- No media ID: Google doesn't serve this file to linked devices
+           (messages.google.com can't open it either). Only the phone has it. -->
+      <p class="missing">This video is only on your phone.</p>
     {:else if video}
       <!-- Downloading: the thumbnail holds the place. -->
       {#if thumbURL}
@@ -320,6 +324,11 @@
           style:height={videoBox ? `${videoBox.h}px` : null} />
       {/if}
       {#if full?.state !== "failed"}<div class="spinner over"></div>{/if}
+      {#if item && app.progress[item.media.id]}
+        <p class="missing over-note">
+          {formatSize(app.progress[item.media.id])}{item.media.size ? ` of ${formatSize(item.media.size)}` : ""}
+        </p>
+      {/if}
     {:else if shown}
       <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
       <img

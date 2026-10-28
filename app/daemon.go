@@ -129,8 +129,15 @@ func (d *daemon) saveSession(ad *libgm.AuthData) {
 // ---- connection ----
 
 func (d *daemon) newClient(ad *libgm.AuthData) *libgm.Client {
-	return libgm.NewClient(ad, nil, d.log.With().Str("component", "libgm").Logger(), exhttp.ClientSettings{})
+	return libgm.NewClient(ad, nil, d.log.With().Str("component", "libgm").Logger(), httpSettings)
 }
+
+// httpSettings bound how long Google may take to answer, so a request it
+// never answers fails instead of hanging. No overall limit: a big video can
+// take minutes to download; downloadStall catches one that stops.
+var httpSettings = exhttp.SensibleClientSettings.
+	WithGlobalTimeout(0).
+	WithResponseHeaderTimeout(30 * time.Second)
 
 // eventQueueSize bounds the events waiting for the handler. A burst past it
 // (thousands of replayed messages) is still handled, just out of order.
@@ -716,11 +723,27 @@ func (d *daemon) download(c *libgm.Client, id, key64, mimeType string) (any, err
 	if err != nil {
 		return nil, err
 	}
-	if _, err := io.Copy(f, r); err != nil {
+	start := time.Now()
+	pw := &progressWriter{w: f, report: func(n int64) {
+		d.o.event("download_progress", map[string]any{"media_id": id, "bytes": n})
+	}}
+	stall := time.AfterFunc(downloadStall, func() { r.Close() })
+	pw.alive = func() { stall.Reset(downloadStall) }
+	n, err := io.Copy(pw, r)
+	stalled := !stall.Stop()
+	if stalled && err != nil {
+		err = fmt.Errorf("no data for %s: %w", downloadStall, err)
+	}
+	if err != nil {
 		f.Close()
 		os.Remove(tmp)
+		// Mid-download failures (a cut connection, a bad chunk) used to vanish.
+		d.log.Warn().Err(err).Str("media_id", id).Str("mime", mimeType).Int64("bytes", n).
+			Dur("after", time.Since(start)).Msg("Media download failed partway")
 		return nil, err
 	}
+	d.log.Info().Str("media_id", id).Str("mime", mimeType).Int64("bytes", n).
+		Dur("took", time.Since(start)).Msg("Media downloaded")
 	f.Close()
 	if err := os.Rename(tmp, path); err != nil {
 		return nil, err
@@ -1038,4 +1061,29 @@ func (d *daemon) cachedContacts() []map[string]any {
 		return nil
 	}
 	return contacts
+}
+
+// downloadStall is how long a download may go without data before it's
+// dropped.
+const downloadStall = 60 * time.Second
+
+// progressWriter counts what's written, reports it at most every 250 ms, and
+// tells the stall timer data is still coming.
+type progressWriter struct {
+	w      io.Writer
+	n      int64
+	last   time.Time
+	report func(int64)
+	alive  func()
+}
+
+func (p *progressWriter) Write(b []byte) (int, error) {
+	n, err := p.w.Write(b)
+	p.n += int64(n)
+	p.alive()
+	if now := time.Now(); now.Sub(p.last) >= 250*time.Millisecond {
+		p.last = now
+		p.report(p.n)
+	}
+	return n, err
 }
